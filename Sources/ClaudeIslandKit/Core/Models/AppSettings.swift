@@ -4,7 +4,7 @@ public enum SpeechFrequency: String, Codable, CaseIterable, Sendable {
     case off, rare, normal, chatty
 
     public var displayName: String {
-        switch self { case .off: "Nunca"; case .rare: "Raramente"; case .normal: "Normal"; case .chatty: "Tagarela" }
+        switch self { case .off: L("Never"); case .rare: L("Rarely"); case .normal: L("Normal"); case .chatty: L("Chatty") }
     }
 
     /// Minimum seconds between ambient (non-alert) lines.
@@ -17,7 +17,7 @@ public enum PersonalityStyle: String, Codable, CaseIterable, Sendable {
     case animado, zen, sarcastico
 
     public var displayName: String {
-        switch self { case .animado: "Animado"; case .zen: "Zen"; case .sarcastico: "Sarcástico" }
+        switch self { case .animado: L("Cheerful"); case .zen: L("Zen"); case .sarcastico: L("Sarcastic") }
     }
 }
 
@@ -25,7 +25,7 @@ public enum ScreenPreference: String, Codable, CaseIterable, Sendable {
     case automatic, builtIn, main
 
     public var displayName: String {
-        switch self { case .automatic: "Automático (notch primeiro)"; case .builtIn: "Tela do MacBook"; case .main: "Tela principal" }
+        switch self { case .automatic: L("Automatic (notch first)"); case .builtIn: L("MacBook display"); case .main: L("Main display") }
     }
 }
 
@@ -59,6 +59,8 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var agentReminderMinutes: [Int] = [5, 15]
     /// 🥚 Shown once (see EasterEgg).
     public var easterEggShown: Bool = false
+    /// Interface language (System follows macOS).
+    public var language: AppLanguage = .system
     public var mascot: MascotSettings = .init()
 
     public init() {}
@@ -81,6 +83,7 @@ public struct AppSettings: Codable, Hashable, Sendable {
         extraConfigDirs = (try? c.decode([String].self, forKey: .extraConfigDirs)) ?? d.extraConfigDirs
         agentReminderMinutes = (try? c.decode([Int].self, forKey: .agentReminderMinutes)) ?? d.agentReminderMinutes
         easterEggShown = (try? c.decode(Bool.self, forKey: .easterEggShown)) ?? d.easterEggShown
+        language = (try? c.decode(AppLanguage.self, forKey: .language)) ?? d.language
         mascot = (try? c.decode(MascotSettings.self, forKey: .mascot)) ?? d.mascot
     }
 }

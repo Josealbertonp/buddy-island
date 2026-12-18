@@ -5,11 +5,11 @@ enum DashboardPage: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .dashboard: "Dashboard"
-        case .accounts: "Contas"
-        case .sessions: "Sessões"
-        case .history: "Histórico de uso"
-        case .settings: "Ajustes"
+        case .dashboard: L("Dashboard")
+        case .accounts: L("Accounts")
+        case .sessions: L("Sessions")
+        case .history: L("Usage history")
+        case .settings: L("Settings")
         case .mascot: "Clawd"
         }
     }
@@ -73,7 +73,7 @@ struct DashboardView: View {
             .toolbar {
                 ToolbarItem {
                     Button { Task { await model.refreshAll() } } label: {
-                        Label("Atualizar", systemImage: "arrow.clockwise")
+                        Label(L("Refresh"), systemImage: "arrow.clockwise")
                     }
                     .disabled(model.isRefreshing)
                 }
@@ -93,19 +93,19 @@ struct OverviewPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 12) {
-                StatTile(title: "Contas", value: "\(model.accounts.count)", symbol: "person.2")
-                StatTile(title: "Conectadas", value: "\(model.connectedCount)", symbol: "checkmark.seal")
-                StatTile(title: "Sessões ativas", value: "\(model.activeSessions.count)", symbol: "terminal")
-                StatTile(title: "Próximo reset", value: nextResetText, symbol: "timer")
+                StatTile(title: L("Accounts"), value: "\(model.accounts.count)", symbol: "person.2")
+                StatTile(title: L("Connected accounts"), value: "\(model.connectedCount)", symbol: "checkmark.seal")
+                StatTile(title: L("Active sessions"), value: "\(model.activeSessions.count)", symbol: "terminal")
+                StatTile(title: L("Next reset"), value: nextResetText, symbol: "timer")
             }
 
-            SectionHeader("Consumo por conta")
+            SectionHeader(L("Usage by account"))
             if model.accounts.isEmpty {
                 GlassCard {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Nenhuma conta cadastrada").font(.headline)
-                        Text("Detecte contas do Claude Code neste Mac ou adicione manualmente.").foregroundStyle(.secondary)
-                        Button("Ir para Contas") { nav.page = .accounts }
+                        Text(L("No accounts added")).font(.headline)
+                        Text(L("Detect Claude Code accounts on this Mac or add one manually.")).foregroundStyle(.secondary)
+                        Button(L("Go to Accounts")) { nav.page = .accounts }
                     }
                 }
             }
@@ -115,10 +115,10 @@ struct OverviewPage: View {
 
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 10) {
-                    SectionHeader("Próximos resets")
+                    SectionHeader(L("Upcoming resets"))
                     GlassCard {
                         if model.upcomingResets.isEmpty {
-                            Text("Nenhum horário de reset informado pelos provedores.").foregroundStyle(.secondary).font(.callout)
+                            Text(L("No reset times reported by the providers.")).foregroundStyle(.secondary).font(.callout)
                         } else {
                             VStack(alignment: .leading, spacing: 8) {
                                 ForEach(Array(model.upcomingResets.prefix(6).enumerated()), id: \.offset) { _, item in
@@ -137,10 +137,10 @@ struct OverviewPage: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 10) {
-                    SectionHeader("Alertas recentes")
+                    SectionHeader(L("Recent alerts"))
                     GlassCard {
                         if model.recentAlerts.isEmpty {
-                            Text("Nenhum alerta ainda.").foregroundStyle(.secondary).font(.callout)
+                            Text(L("No alerts yet.")).foregroundStyle(.secondary).font(.callout)
                         } else {
                             VStack(alignment: .leading, spacing: 8) {
                                 ForEach(model.recentAlerts.prefix(6)) { a in AlertRow(alert: a) }
@@ -210,7 +210,7 @@ struct AccountUsageCard: View {
                     Pill(text: account.kind.displayName)
                 }
                 if !account.isMonitored {
-                    Text("Monitoramento desativado").foregroundStyle(.secondary).font(.callout)
+                    Text(L("Monitoring off")).foregroundStyle(.secondary).font(.callout)
                 } else if account.auth == .adminAPIKey {
                     APIUsageSummary(usage: st.apiUsage, error: st.lastError)
                 } else if let usage = st.usage {
@@ -218,12 +218,12 @@ struct AccountUsageCard: View {
                         UsageBar(window: w, title: w.kind.displayName, thresholds: model.settings.thresholds, now: model.now)
                     }
                 } else {
-                    Text(st.lastError ?? "Aguardando dados…").foregroundStyle(.secondary).font(.callout)
+                    Text(st.lastError ?? L("Waiting for data…")).foregroundStyle(.secondary).font(.callout)
                 }
                 HStack {
                     Text(st.status.displayName)
                     Spacer()
-                    if let u = st.lastUpdated { Text("Atualizado \(u.relativeDescription)") } else { Text("Nunca atualizado") }
+                    if let u = st.lastUpdated { Text(L("Updated %@", u.relativeDescription)) } else { Text(L("Never updated")) }
                 }
                 .font(.caption).foregroundStyle(.tertiary)
             }
@@ -237,19 +237,19 @@ struct APIUsageSummary: View {
     var body: some View {
         if let usage {
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 4) {
-                GridRow { Text("Entrada (7d)").foregroundStyle(.secondary); Text(usage.totalInput.formatted()).monospacedDigit() }
-                GridRow { Text("Saída (7d)").foregroundStyle(.secondary); Text(usage.totalOutput.formatted()).monospacedDigit() }
+                GridRow { Text(L("Input (7d)")).foregroundStyle(.secondary); Text(usage.totalInput.formatted()).monospacedDigit() }
+                GridRow { Text(L("Output (7d)")).foregroundStyle(.secondary); Text(usage.totalOutput.formatted()).monospacedDigit() }
                 GridRow {
-                    Text("Custo (7d)").foregroundStyle(.secondary)
-                    if let c = usage.totalCostUSD { Text(c, format: .currency(code: "USD")) } else { Text("indisponível") }
+                    Text(L("Cost (7d)")).foregroundStyle(.secondary)
+                    if let c = usage.totalCostUSD { Text(c, format: .currency(code: "USD")) } else { Text(L("unavailable")) }
                 }
                 if let r = usage.dataRefreshedAt {
-                    GridRow { Text("Dados completos até").foregroundStyle(.secondary); Text(r, style: .relative) }
+                    GridRow { Text(L("Complete data through")).foregroundStyle(.secondary); Text(r, style: .relative) }
                 }
             }
             .font(.callout)
         } else {
-            Text(error ?? "Aguardando dados…").foregroundStyle(.secondary).font(.callout)
+            Text(error ?? L("Waiting for data…")).foregroundStyle(.secondary).font(.callout)
         }
     }
 }

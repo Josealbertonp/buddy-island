@@ -98,10 +98,10 @@ struct UsageBar: View {
     }
 
     private var resetText: String {
-        guard let w = window else { return "Dados indisponíveis" }
-        guard let r = w.resetsAt else { return "Horário de reset não informado" }
-        if r <= now { return "Reset pendente de confirmação" }
-        return "Reseta em \(Countdown.format(r.timeIntervalSince(now)))"
+        guard let w = window else { return L("Data unavailable") }
+        guard let r = w.resetsAt else { return L("Reset time unknown") }
+        if r <= now { return L("Reset pending confirmation") }
+        return L("Resets in %@", Countdown.format(r.timeIntervalSince(now)))
     }
 }
 
@@ -155,7 +155,7 @@ struct GlassCard<Content: View>: View {
 extension Date {
     var relativeDescription: String {
         let f = RelativeDateTimeFormatter()
-        f.locale = Locale(identifier: "pt_BR")
+        f.locale = Locale(identifier: L10n.isPortuguese ? "pt_BR" : "en_US")
         f.unitsStyle = .short
         return f.localizedString(for: self, relativeTo: Date())
     }

@@ -1,8 +1,8 @@
-## O que muda
+## What changes
 
-## Como testar
+## How to test
 
-- [ ] `swift test` passa
-- [ ] Testei o app (`Scripts/build_app.sh debug`)
-- [ ] Mudanças visuais: capturas anexadas (`--snapshot` ajuda)
-- [ ] Nenhum segredo em logs, UI ou arquivos
+- [ ] `swift test` passes
+- [ ] I tested the app (`Scripts/build_app.sh debug`)
+- [ ] Visual changes: screenshots attached (`--snapshot` helps)
+- [ ] No secrets in logs, UI or files

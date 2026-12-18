@@ -43,7 +43,7 @@ struct PulsingDot: View {
 
 typealias EndSessionAction = @MainActor (ClaudeSession, Bool) async -> SessionActions.EndResult
 
-/// "Agentes" section in the expanded island.
+/// "Agents" section in the expanded island.
 struct AgentsSection: View {
     var agents: [ClaudeSession]
     var onOpen: (ClaudeSession) -> Void
@@ -53,7 +53,7 @@ struct AgentsSection: View {
         if !agents.isEmpty {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 6) {
-                    Text("AGENTES").font(.system(size: 9, weight: .bold)).tracking(0.8)
+                    Text(L("AGENTS")).font(.system(size: 9, weight: .bold)).tracking(0.8)
                     Text("\(agents.count)").font(.system(size: 9, weight: .bold).monospacedDigit())
                         .padding(.horizontal, 5).padding(.vertical, 1)
                         .background(Color.white.opacity(0.1), in: Capsule())
@@ -105,7 +105,7 @@ struct AgentRow: View {
                     Text(session.displayTitle)
                         .font(.system(size: 11, weight: .semibold))
                         .lineLimit(1).truncationMode(.tail)
-                    Text("\(session.projectName) · \(session.isWorking ? "trabalhando" : "esperando você")")
+                    Text("\(session.projectName) · \(session.isWorking ? L("working") : L("waiting for you"))")
                         .font(.system(size: 9.5))
                         .foregroundStyle(Theme.tertiaryText)
                         .lineLimit(1)
@@ -126,7 +126,7 @@ struct AgentRow: View {
         .onHover { h in withAnimation(Theme.snappy) { hovering = h } }
         .contentShape(Rectangle())
         .onTapGesture { if endState == .none { onOpen?(session) } }
-        .help(session.lastPrompt.map { "Último pedido: \($0)" } ?? session.cwd ?? "")
+        .help(session.lastPrompt.map { L("Last prompt: %@", $0) } ?? session.cwd ?? "")
     }
 
     @ViewBuilder private var actions: some View {
@@ -135,18 +135,18 @@ struct AgentRow: View {
             case .none:
                 if let onOpen {
                     AgentActionButton(symbol: "arrow.up.forward.app", tint: .white) { onOpen(session) }
-                        .help("Abrir no terminal")
+                        .help(L("Open in terminal"))
                 }
                 if onEnd != nil {
                     AgentActionButton(symbol: "xmark", tint: Theme.color(.red)) { arm(.confirm) }
-                        .help("Encerrar sessão")
+                        .help(L("End session"))
                 }
             case .confirm:
-                AgentTextButton(text: "Encerrar?", tint: Theme.color(.red)) { run(force: false) }
+                AgentTextButton(text: L("End?"), tint: Theme.color(.red)) { run(force: false) }
             case .ending:
                 ProgressView().controlSize(.mini).frame(width: 18)
             case .force:
-                AgentTextButton(text: "Forçar?", tint: Theme.color(.red)) { run(force: true) }
+                AgentTextButton(text: L("Force?"), tint: Theme.color(.red)) { run(force: true) }
             case .failed(let m):
                 Text(m).font(.system(size: 9)).foregroundStyle(Theme.color(.yellow)).lineLimit(1).frame(maxWidth: 120)
             }

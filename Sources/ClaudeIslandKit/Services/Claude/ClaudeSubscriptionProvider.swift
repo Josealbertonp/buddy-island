@@ -44,7 +44,7 @@ public struct ClaudeSubscriptionProvider: SubscriptionUsageProviding {
     /// Utilization is a percentage (0–100). Unknown keys with the same shape are kept as extra windows.
     public static func parse(_ data: Data, fetchedAt: Date) throws -> SubscriptionUsage {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw ProviderError.decoding("JSON raiz inválido")
+            throw ProviderError.decoding("invalid root JSON")
         }
         var windows: [UsageWindow] = []
         for (key, value) in root {
@@ -58,7 +58,7 @@ public struct ClaudeSubscriptionProvider: SubscriptionUsageProviding {
             }
             windows.append(UsageWindow(kind: kind, utilization: utilization / 100, resetsAt: ISO8601.parse(obj["resets_at"] as? String)))
         }
-        guard !windows.isEmpty else { throw ProviderError.decoding("nenhuma janela de uso") }
+        guard !windows.isEmpty else { throw ProviderError.decoding("no usage windows") }
         windows.sort { order($0.kind) < order($1.kind) }
         return SubscriptionUsage(fetchedAt: fetchedAt, windows: windows)
     }

@@ -10,52 +10,52 @@ struct SessionsPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                SectionHeader("Sessões do Claude Code neste Mac")
+                SectionHeader(L("Claude Code sessions on this Mac"))
                 Spacer()
-                Toggle("Mostrar encerradas", isOn: $showEnded).toggleStyle(.switch).controlSize(.small)
+                Toggle(L("Show ended"), isOn: $showEnded).toggleStyle(.switch).controlSize(.small)
             }
             let list = showEnded ? model.sessions : model.activeSessions
             if list.isEmpty {
-                GlassCard { Text("Nenhuma sessão detectada.").foregroundStyle(.secondary) }
+                GlassCard { Text(L("No sessions detected.")).foregroundStyle(.secondary) }
             } else {
                 GlassCard(padding: 0) {
                     Table(list) {
-                        TableColumn("Agente") { s in
+                        TableColumn(L("Agent")) { s in
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(s.displayTitle).font(.callout.weight(.medium)).lineLimit(1)
                                 Text(s.cwd ?? s.projectName).font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                             }
-                            .help(s.lastPrompt.map { "Último pedido: \($0)" } ?? "")
+                            .help(s.lastPrompt.map { L("Last prompt: %@", $0) } ?? "")
                         }
-                        TableColumn("Estado") { s in
+                        TableColumn(L("Status")) { s in
                             HStack(spacing: 6) {
                                 LevelDot(color: !s.isAlive ? .gray : s.isWorking ? Theme.clawd : Theme.color(.green), size: 6)
-                                Text(!s.isAlive ? "Encerrada" : s.isWorking ? "Trabalhando" : s.isWaiting ? "Esperando você" : s.displayStatus)
+                                Text(!s.isAlive ? L("Ended") : s.isWorking ? L("Working") : s.isWaiting ? L("Waiting for you") : s.displayStatus)
                             }
                         }
                         .width(110)
-                        TableColumn("No estado há") { s in
+                        TableColumn(L("In status for")) { s in
                             TimelineView(.periodic(from: .now, by: 1)) { ctx in
                                 Text(s.statusSince.map { Elapsed.format(ctx.date.timeIntervalSince($0)) } ?? "—").monospacedDigit()
                             }
                         }
                         .width(90)
                         TableColumn("PID") { s in Text(String(s.pid)).monospacedDigit() }.width(60)
-                        TableColumn("Conta") { s in
-                            Text(s.accountId.flatMap { id in model.accounts.first { $0.id == id }?.name } ?? "Não identificada")
+                        TableColumn(L("Account")) { s in
+                            Text(s.accountId.flatMap { id in model.accounts.first { $0.id == id }?.name } ?? L("Unidentified"))
                                 .foregroundStyle(s.accountId == nil ? .secondary : .primary)
                         }
-                        TableColumn("Configuração") { s in
+                        TableColumn(L("Configuration")) { s in
                             Text(s.configDir.replacingOccurrences(of: FileManager.default.homeDirectoryForCurrentUser.path, with: "~"))
                                 .font(.caption.monospaced()).foregroundStyle(.secondary)
                         }
-                        TableColumn("Atualizada") { s in Text(s.updatedAt?.relativeDescription ?? "—").foregroundStyle(.secondary) }.width(110)
-                        TableColumn("Ações") { s in
+                        TableColumn(L("Updated")) { s in Text(s.updatedAt?.relativeDescription ?? "—").foregroundStyle(.secondary) }.width(110)
+                        TableColumn(L("Actions")) { s in
                             HStack(spacing: 6) {
-                                Button { SessionActions.open(s) } label: { Label("Abrir", systemImage: "arrow.up.forward.app") }
-                                    .help("Trazer o terminal desta sessão para frente")
-                                Button(role: .destructive) { pendingEnd = s } label: { Label("Encerrar", systemImage: "xmark.circle") }
-                                    .help("Encerrar esta sessão do Claude Code")
+                                Button { SessionActions.open(s) } label: { Label(L("Open"), systemImage: "arrow.up.forward.app") }
+                                    .help(L("Bring this session's terminal to the front"))
+                                Button(role: .destructive) { pendingEnd = s } label: { Label(L("End"), systemImage: "xmark.circle") }
+                                    .help(L("End this Claude Code session"))
                             }
                             .labelStyle(.iconOnly)
                             .buttonStyle(.borderless)
@@ -68,20 +68,20 @@ struct SessionsPage: View {
                 }
             }
             if let message { Text(message).font(.caption).foregroundStyle(.orange) }
-            Text("A conta de cada sessão é identificada pelo diretório de configuração. Sessões abertas com `claude-<conta>` (token via variável de ambiente) usam o diretório padrão, então a conta pode não ser identificável.")
+            Text(LocalizedStringKey(L("Each session's account is identified by its configuration directory. Sessions opened with `claude-<account>` (token via environment variable) use the default directory, so the account may not be identifiable.")))
                 .font(.caption).foregroundStyle(.secondary)
         }
-        .alert("Encerrar sessão?", isPresented: Binding(get: { pendingEnd != nil }, set: { if !$0 { pendingEnd = nil } })) {
-            Button("Encerrar", role: .destructive) { if let s = pendingEnd { end(s, force: false) } }
-            Button("Cancelar", role: .cancel) {}
+        .alert(L("End session?"), isPresented: Binding(get: { pendingEnd != nil }, set: { if !$0 { pendingEnd = nil } })) {
+            Button(L("End"), role: .destructive) { if let s = pendingEnd { end(s, force: false) } }
+            Button(L("Cancel"), role: .cancel) {}
         } message: {
-            Text("“\(pendingEnd?.displayTitle ?? "")” será fechada como se o terminal fosse fechado. O histórico da conversa continua salvo e pode ser retomado com claude --resume.")
+            Text(L("“%@” will be closed as if its terminal were closed. The conversation history stays saved and can be resumed with claude --resume.", pendingEnd?.displayTitle ?? ""))
         }
-        .alert("A sessão não fechou", isPresented: Binding(get: { stubborn != nil }, set: { if !$0 { stubborn = nil } })) {
-            Button("Forçar encerramento", role: .destructive) { if let s = stubborn { end(s, force: true) } }
-            Button("Cancelar", role: .cancel) {}
+        .alert(L("The session didn't close"), isPresented: Binding(get: { stubborn != nil }, set: { if !$0 { stubborn = nil } })) {
+            Button(L("Force end"), role: .destructive) { if let s = stubborn { end(s, force: true) } }
+            Button(L("Cancel"), role: .cancel) {}
         } message: {
-            Text("O processo ainda está rodando. Forçar pode interromper uma escrita em andamento.")
+            Text(L("The process is still running. Forcing it may interrupt a write in progress."))
         }
     }
 

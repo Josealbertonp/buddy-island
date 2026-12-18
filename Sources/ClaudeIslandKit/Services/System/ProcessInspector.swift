@@ -54,7 +54,7 @@ public enum ProcessInspector {
 
     /// Sends a signal only if the process still has the expected name (guards against PID reuse).
     public static func signal(_ pid: pid_t, _ sig: Int32, expectedName: String) -> Result<Void, TerminateError> {
-        guard pid > 1, pid != getpid() else { return .failure(.unexpectedProcess("pid inválido")) }
+        guard pid > 1, pid != getpid() else { return .failure(.unexpectedProcess("invalid pid")) }
         guard isAlive(pid), let n = name(of: pid) else { return .failure(.notRunning) }
         guard n.lowercased().contains(expectedName.lowercased()) else { return .failure(.unexpectedProcess(n)) }
         return kill(pid, sig) == 0 ? .success(()) : .failure(.failed(errno))

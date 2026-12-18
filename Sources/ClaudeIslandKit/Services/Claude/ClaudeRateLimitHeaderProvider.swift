@@ -65,7 +65,7 @@ public actor ClaudeRateLimitHeaderProvider: SubscriptionUsageProviding {
             let reset = h["anthropic-ratelimit-unified-\(key)-reset"].flatMap(Double.init).map { Date(timeIntervalSince1970: $0) }
             windows.append(UsageWindow(kind: kind, utilization: u, resetsAt: reset))
         }
-        guard !windows.isEmpty else { throw ProviderError.decoding("sem headers anthropic-ratelimit-unified-*") }
+        guard !windows.isEmpty else { throw ProviderError.decoding("no anthropic-ratelimit-unified-* headers") }
         return SubscriptionUsage(fetchedAt: fetchedAt, windows: windows)
     }
 }

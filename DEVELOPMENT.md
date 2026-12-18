@@ -1,134 +1,142 @@
 # Claude Island — Development Log
 
-_Última atualização: 2026-12-18_
+_Last updated: 2026-12-18_
 
-## Ambiente
+## Environment
 
-| Item | Valor |
+| Item | Value |
 |---|---|
-| macOS | 26.5.2 (Apple Silicon, MacBook com notch) |
-| Swift | 6.1.2 (modo de linguagem Swift 6, concorrência estrita) |
-| Xcode | **não instalado** — apenas Command Line Tools (SDK macOS 15.5) |
-| Build | Swift Package Manager + `Scripts/build_app.sh` (monta e assina o `.app`) |
-| Testes | **Swift Testing** (`swift test`). XCTest não existe sem Xcode. |
+| macOS | 26.5.2 (Apple Silicon, MacBook with notch) |
+| Swift | 6.1.2 (Swift 6 language mode, strict concurrency) |
+| Xcode | **not installed** — Command Line Tools only (macOS 15.5 SDK) |
+| Build | Swift Package Manager + `Scripts/build_app.sh` (assembles and signs the `.app`) |
+| Tests | **Swift Testing** (`swift test`). XCTest isn't available without Xcode. |
 
-## Como rodar
+## How to run
 
 ```bash
-swift test                          # 49 testes
-Scripts/build_app.sh release        # → build/Claude Island.app (assinatura ad-hoc)
+swift test                          # 49 tests
+Scripts/build_app.sh release        # → build/Claude Island.app (ad-hoc signature)
 open "build/Claude Island.app"
-.build/debug/ClaudeIsland --self-test      # descoberta + 1 consulta real por conta, sem segredos
-.build/debug/ClaudeIsland --snapshot DIR   # renderiza ilha (3 modos) + estados do Clawd + dashboard em PNG
-.build/debug/ClaudeIsland --click-test     # cliques sintéticos nos botões da ilha → ~/Library/Logs/ClaudeIsland/island.log
+.build/debug/ClaudeIsland --self-test      # discovery + 1 real query per account, no secrets
+.build/debug/ClaudeIsland --snapshot DIR   # renders the island (3 modes) + Clawd states + dashboard as PNG
+.build/debug/ClaudeIsland --click-test     # synthetic clicks on the island buttons → ~/Library/Logs/ClaudeIsland/island.log
 ```
 
-## Status por fase
+## Status by phase
 
-### Fase 1 — Foundation ✅
-- Pacote SPM: `ClaudeIslandKit` (biblioteca, testável) + `ClaudeIsland` (executável fino).
-- `IslandPanel` (NSPanel sem borda, não ativante, transparente, nível `mainMenu+3`, todas as Spaces).
-- `NotchGeometry` usa `safeAreaInsets` + `auxiliaryTopLeft/RightArea` para medir o notch; telas sem notch usam a altura da barra de menus.
-- Click-through: o painel ignora eventos do mouse fora do retângulo da ilha (monitor global de `mouseMoved`, que não exige permissão de Acessibilidade).
-- 3 apresentações: **compacta**, **peek** (Clawd sai com mensagem) e **expandida**, com transição de mola. Colapsa ao sair o mouse ou ao clicar fora.
-- Múltiplos monitores: reposiciona em `didChangeScreenParametersNotification`; preferência de tela nos Ajustes.
+### Phase 1 — Foundation ✅
+- SPM package: `ClaudeIslandKit` (library, testable) + `ClaudeIsland` (thin executable).
+- `IslandPanel` (borderless, non-activating, transparent NSPanel, level `mainMenu+3`, all Spaces).
+- `NotchGeometry` uses `safeAreaInsets` + `auxiliaryTopLeft/RightArea` to measure the notch; displays without a notch use the menu bar height.
+- Click-through: the panel ignores mouse events outside the island rectangle (global `mouseMoved` monitor, which doesn't require the Accessibility permission).
+- 3 presentations: **compact**, **peek** (Clawd pops out with a message) and **expanded**, with a spring transition. Collapses when the mouse leaves or on a click outside.
+- Multiple displays: repositions on `didChangeScreenParametersNotification`; display preference in Settings.
 
-### Fase 2 — Clawd ✅
-- `ClawdStateMachine` (pura, testada): 11 estados, humor derivado do uso real, regras (dormindo → só sai via `wakingUp`).
-- `ClawdScene` (SpriteKit): animação por frames, caminhada com vira-lado, pulo, pânico correndo, notebook ao trabalhar, “z” subindo ao dormir, “!” no pânico.
-- Sprites em pixel art gerados em código (`ClawdSprites`). **Arte autorizada pode substituí-los**: PNGs em `Resources/Clawd/<Estado>/` (copiados para o app) ou `~/Library/Application Support/ClaudeIsland/Clawd/<Estado>/`.
-- Personalidade: `PhraseBook` com **139 falas** em 3 estilos (animado, zen, sarcástico); `SpeechEngine` com cooldown, frequência, prioridade, anti-repetição e mudo.
+### Phase 2 — Clawd ✅
+- `ClawdStateMachine` (pure, tested): 11 states, mood derived from real usage, rules (sleeping → only leaves via `wakingUp`).
+- `ClawdScene` (SpriteKit): frame animation, walking with turn-around, jump, running panic, laptop while working, rising “z” while sleeping, “!” when panicking.
+- Pixel-art sprites generated in code (`ClawdSprites`). **Authorized artwork can replace them**: PNGs in `Resources/Clawd/<State>/` (copied into the app) or `~/Library/Application Support/ClaudeIsland/Clawd/<State>/`.
+- Personality: `PhraseBook` with **139 lines** in 3 styles (cheerful, zen, sarcastic); `SpeechEngine` with cooldown, frequency, priority, anti-repetition and mute.
 
-### Fase 3 — Accounts ✅
-- Descoberta **somente leitura**: `~/.claude.json` (+ `~/.claude`), `$CLAUDE_CONFIG_DIR`, `~/.claude-*`, `~/.config/claude`, diretórios extras dos Ajustes, e `~/.config/claude/*.token` (fluxo `claude-<conta>` com arquivos `.token`).
-- Keychain: itens do Claude Code são listados **só por atributos** (sem ler segredo). Nome do serviço: `Claude Code-credentials` (padrão) ou `…-<sha256(dir)[0..8]>` para `CLAUDE_CONFIG_DIR`.
-- CRUD de contas, principal, ativar/desativar monitoramento, “Abrir Claude Code nesta conta”.
-- Admin API keys guardadas no Keychain próprio (`dev.claudeisland.secrets`).
+### Phase 3 — Accounts ✅
+- **Read-only** discovery: `~/.claude.json` (+ `~/.claude`), `$CLAUDE_CONFIG_DIR`, `~/.claude-*`, `~/.config/claude`, extra directories from Settings, and `~/.config/claude/*.token` (`claude-<account>` flow with `.token` files).
+- Keychain: Claude Code items are listed **by attributes only** (without reading the secret). Service name: `Claude Code-credentials` (default) or `…-<sha256(dir)[0..8]>` for `CLAUDE_CONFIG_DIR`.
+- Account CRUD, primary account, enable/disable monitoring, “Open Claude Code in this account”.
+- Admin API keys stored in the app's own Keychain (`dev.claudeisland.secrets`).
 
-### Fase 4 — Usage ✅
-- Providers independentes (ver abaixo), polling a cada 3 min (configurável), tick de 15 s para contagem regressiva e confirmação de reset.
-- Histórico em SQLite (amostras, resets observados, eventos, uso de API por dia).
+### Phase 4 — Usage ✅
+- Independent providers (see below), polling every 3 min (configurable), 15 s tick for the countdown and reset confirmation.
+- History in SQLite (samples, observed resets, events, API usage per day).
 
-### Fase 5 — Experience ✅ (primeira versão)
-- Alertas: 80%, 90%, 20% restante, 30 min / 5 min para reset, pouco uso + reset próximo, limite atingido, reset concluído, semanal próximo, desconectada, falha de autenticação. Deduplicação por ciclo (chave inclui o horário de reset), persistida entre reinícios.
-- Alertas aparecem na ilha (peek) e como notificações nativas (opcional).
-- Dashboard: Visão geral, Contas, Sessões, Histórico (Swift Charts), Ajustes, Clawd.
-- Ícone do app: `Resources/AppIcon.png` se existir; senão um ícone gerado (Clawd no notebook sobre a ilha).
+### Phase 5 — Experience ✅ (first version)
+- Alerts: 80%, 90%, 20% remaining, 30 min / 5 min until reset, low usage + reset coming up, limit reached, reset completed, weekly coming up, disconnected, authentication failure. Deduplicated per cycle (the key includes the reset time), persisted across restarts.
+- Alerts show up on the island (peek) and as native notifications (optional).
+- Dashboard: Overview, Accounts, Sessions, History (Swift Charts), Settings, Clawd.
+- App icon: `Resources/AppIcon.png` if present; otherwise a generated icon (Clawd on the laptop above the island).
 
-### Fase 6 — Testing 🟡
-- 49 testes unitários/integração (lógica, parsers, SQLite, geometria, descoberta com HOME falso, AppModel com providers falsos).
-- Teste real no Mac: `--self-test` contra a conta Team logada (sessão 15%, semanal 3%, horários de reset vindos do servidor).
-- Verificação visual via `--snapshot` (a ilha renderiza a si mesma; o terminal não tem permissão de Gravação de Tela).
-- **Falta**: testes de UI automatizados (sem Xcode/XCUITest), testes de desempenho formais, assinatura Developer ID + notarização.
+### Phase 6 — Testing 🟡
+- 49 unit/integration tests (logic, parsers, SQLite, geometry, discovery with a fake HOME, AppModel with fake providers).
+- Real test on the Mac: `--self-test` against the logged-in Team account (session 15%, weekly 3%, reset times coming from the server).
+- Visual verification via `--snapshot` (the island renders itself; the terminal doesn't have the Screen Recording permission).
+- **Missing**: automated UI tests (no Xcode/XCUITest), formal performance tests, Developer ID signing + notarization.
 
 ## Providers
 
-| Provider | Fonte | Status | Custo |
+| Provider | Source | Status | Cost |
 |---|---|---|---|
-| `ClaudeSubscriptionProvider` | `GET api.anthropic.com/api/oauth/usage` com o token OAuth do Claude Code | ⚠️ **Não documentado** — mesmo endpoint da tela `/usage` do Claude Code | Grátis |
-| `ClaudeRateLimitHeaderProvider` | Headers `anthropic-ratelimit-unified-{5h,7d}-{utilization,reset}` de uma chamada mínima a `/v1/messages` (Haiku, 1 token) | ⚠️ **Não documentado** — técnica de um fluxo zsh de múltiplas contas | Consome um pouquinho da cota; cache ≥ 60 s |
-| `RoutingSubscriptionProvider` | Login do Claude Code → endpoint de uso; se ele mudar de formato → headers. Arquivo `.token` → headers. | — | — |
-| `ClaudeAPIProvider` | Usage & Cost Analytics API (beta, documentada): `/v1/organizations/analytics/usage` e `/cost` | Oficial | Grátis; exige Admin API key |
-| `ClaudeAccountDiscoveryProvider` | Arquivos locais + atributos do Keychain | Somente leitura | — |
+| `ClaudeSubscriptionProvider` | `GET api.anthropic.com/api/oauth/usage` with Claude Code's OAuth token | ⚠️ **Undocumented** — same endpoint as Claude Code's `/usage` screen | Free |
+| `ClaudeRateLimitHeaderProvider` | `anthropic-ratelimit-unified-{5h,7d}-{utilization,reset}` headers from a minimal call to `/v1/messages` (Haiku, 1 token) | ⚠️ **Undocumented** — technique from a multi-account zsh workflow | Uses a tiny bit of quota; cache ≥ 60 s |
+| `RoutingSubscriptionProvider` | Claude Code login → usage endpoint; if its format changes → headers. `.token` file → headers. | — | — |
+| `ClaudeAPIProvider` | Usage & Cost Analytics API (beta, documented): `/v1/organizations/analytics/usage` and `/cost` | Official | Free; requires an Admin API key |
+| `ClaudeAccountDiscoveryProvider` | Local files + Keychain attributes | Read-only | — |
 
-Regras: assinatura e API nunca se misturam; sem dados → “indisponível”; nada é simulado; horário de reset só se o provider informar; sempre mostra “Atualizado há…”.
+Rules: subscription and API never mix; no data → “unavailable”; nothing is simulated; reset time only if the provider reports it; always shows “Updated … ago”.
 
-## Decisões arquiteturais
+## Architectural decisions
 
-1. **SPM em vez de projeto Xcode** — Xcode não está instalado. O `.app` é montado por script (Info.plist com `LSUIElement`, ícone via `iconutil`, `codesign` ad-hoc).
-2. **Swift Testing em vez de XCTest** — XCTest não vem nas Command Line Tools.
-3. **Token do Claude Code nunca é renovado por nós.** Renovar giraria o refresh token e poderia deslogar o Claude Code. Token expirado → estado “Token expirado — abra o Claude Code”.
-4. **Leitura do Keychain via `/usr/bin/security`** — a mesma ferramenta que o Claude Code usa para gravar o item, então a ACL já confia nela e o usuário não recebe um prompt a cada consulta.
-5. **Painel fixo + click-through** em vez de redimensionar a janela: as animações ficam 100% no SwiftUI (sem “pulos” de janela) e o resto da tela continua clicável.
-6. **Uma única cena SpriteKit** compartilhada entre os modos da ilha; o stage muda de posição/tamanho com a animação. A página do Clawd usa uma cena própria (uma `SKScene` só pode estar em uma view).
-7. **Fundo preto puro na ilha** para se fundir com o notch; vidro/material nativo no dashboard. (Os APIs de Liquid Glass do macOS 26 exigem o SDK 26, indisponível nas CLT atuais — usamos `NSVisualEffectView`/materiais.)
-8. **Fluxo zsh de múltiplas contas reimplementado em Swift** (sem depender de zsh/jq): mesma convenção de arquivos `.token`, mesmos headers. “Abrir Claude nesta conta” gera um `.command` que lê o arquivo `.token` em tempo de execução — o token nunca passa pelo processo do app.
+1. **SPM instead of an Xcode project** — Xcode isn't installed. The `.app` is assembled by a script (Info.plist with `LSUIElement`, icon via `iconutil`, ad-hoc `codesign`).
+2. **Swift Testing instead of XCTest** — XCTest doesn't ship with the Command Line Tools.
+3. **We never refresh the Claude Code token.** Refreshing would rotate the refresh token and could log Claude Code out. Expired token → “Token expired — open Claude Code” state.
+4. **Keychain reads via `/usr/bin/security`** — the same tool Claude Code uses to write the item, so the ACL already trusts it and the user doesn't get a prompt on every query.
+5. **Fixed panel + click-through** instead of resizing the window: animations stay 100% in SwiftUI (no window “jumps”) and the rest of the screen stays clickable.
+6. **A single SpriteKit scene** shared between the island modes; the stage changes position/size with the animation. The Clawd page uses its own scene (an `SKScene` can only be in one view).
+7. **Pure black background on the island** to blend in with the notch; native glass/material in the dashboard. (The macOS 26 Liquid Glass APIs require the 26 SDK, unavailable in the current CLT — we use `NSVisualEffectView`/materials.)
+8. **Multi-account zsh workflow reimplemented in Swift** (no dependency on zsh/jq): same `.token` file convention, same headers. “Open Claude in this account” generates a `.command` that reads the `.token` file at runtime — the token never passes through the app's process.
 
-## Problemas encontrados
+## Problems found
 
-- **Crash no app empacotado** ao pedir permissão de notificação: closure de callback inferida como `@MainActor` executada em fila de fundo → trap do runtime do Swift 6. Corrigido usando a API `async`. Só aparecia no `.app` (fora do bundle as notificações ficam desligadas) — encontrado rodando o bundle de verdade.
-- **Bug de ponto flutuante nos limites**: `1 - 0.8 = 0.1999…` deixava “exatamente 80%” vermelho. Corrigido com epsilon; coberto por teste.
-- Fontes `SFProRounded-*` não existem para `SKLabelNode`; trocado pelo nome real da fonte do sistema.
-- `screencapture` sem permissão de Gravação de Tela no terminal → criado modo `--snapshot` para inspeção visual.
+- **Crash in the bundled app** when requesting notification permission: a callback closure inferred as `@MainActor` ran on a background queue → Swift 6 runtime trap. Fixed by using the `async` API. It only showed up in the `.app` (outside the bundle, notifications are disabled) — found by running the real bundle.
+- **Floating-point bug in the thresholds**: `1 - 0.8 = 0.1999…` made “exactly 80%” red. Fixed with an epsilon; covered by a test.
+- `SFProRounded-*` fonts don't exist for `SKLabelNode`; switched to the real system font name.
+- `screencapture` without the Screen Recording permission in the terminal → created the `--snapshot` mode for visual inspection.
 
-- **Ilha abaixo do notch** (relatado pelo usuário): a janela ficava em Y=33 (abaixo da barra de menus) e na camada 3. Causas: `isFloatingPanel = true` reseta `level` para `.floating`, e o AppKit restringe janelas fora da área da barra de menus. Corrigido definindo `level` depois de `isFloatingPanel` e sobrescrevendo `constrainFrameRect`. Verificado via `CGWindowListCopyWindowInfo` (Y=0, camada 27) + teste de regressão.
+- **Island below the notch** (reported by the user): the window sat at Y=33 (below the menu bar) and on layer 3. Causes: `isFloatingPanel = true` resets `level` to `.floating`, and AppKit constrains windows out of the menu bar area. Fixed by setting `level` after `isFloatingPanel` and overriding `constrainFrameRect`. Verified via `CGWindowListCopyWindowInfo` (Y=0, layer 27) + regression test.
 
-- **Abertura “grosseira”** (feedback): molas criticamente amortecidas (abre 0.62 s, fecha 0.5 s, sem quique), conteúdo entra com fade + blur + leve escala *depois* da forma crescer e sai rápido antes dela encolher, Clawd some/reaparece durante a transformação, sombra em camadas e leve “respiro” no hover. Verificado quadro a quadro via `--snapshot`.
-- **Clique na ilha não abria** (relatado): o click-through dependia só de monitores globais de `mouseMoved`, que podem não chegar sobre a barra de menus → o painel continuava ignorando o mouse e o clique ia para a barra. Agora: polling do cursor a 10 Hz + clique tratado no AppKit (monitor local de `leftMouseDown`) além do gesto SwiftUI. Diagnóstico em `~/Library/Logs/ClaudeIsland/island.log` (sem segredos).
+- **“Clunky” opening** (feedback): critically damped springs (opens in 0.62 s, closes in 0.5 s, no bounce), content enters with fade + blur + slight scale *after* the shape grows and exits quickly before it shrinks, Clawd disappears/reappears during the transformation, layered shadow and a subtle “breathing” on hover. Verified frame by frame via `--snapshot`.
+- **Clicking the island didn't open it** (reported): click-through relied only on global `mouseMoved` monitors, which may not fire over the menu bar → the panel kept ignoring the mouse and the click went to the menu bar. Now: cursor polling at 10 Hz + click handled in AppKit (local `leftMouseDown` monitor) in addition to the SwiftUI gesture. Diagnostics in `~/Library/Logs/ClaudeIsland/island.log` (no secrets).
 
-- **Botões da ilha expandida não respondiam** (relatado): o diagnóstico mostrou cliques chegando à janela mas nenhum ao SwiftUI — um painel que nunca vira *key* consome todo clique como “first mouse”. O painel passou a poder virar key só enquanto expandido (`allowsKey`), mas isso **não** era a causa. Causa raiz: no `IslandView`, o toque do Clawd (`contentShape` + `onTapGesture`) vinha *depois* de `.position(...)`, que expande a view para a ilha inteira — o toque do Clawd cobria tudo e engolia os cliques dos botões. Corrigido aplicando o alvo de toque antes de `.position`. Diagnóstico com `--click-test` / `--click-test-min` (cliques sintéticos dentro do processo, sem Acessibilidade): os 3 botões confirmados.
+- **Expanded island buttons didn't respond** (reported): diagnostics showed clicks reaching the window but none reaching SwiftUI — a panel that never becomes *key* consumes every click as “first mouse”. The panel was changed to be able to become key only while expanded (`allowsKey`), but that was **not** the cause. Root cause: in `IslandView`, Clawd's tap (`contentShape` + `onTapGesture`) came *after* `.position(...)`, which expands the view to the whole island — Clawd's tap target covered everything and swallowed the button clicks. Fixed by applying the tap target before `.position`. Diagnosed with `--click-test` / `--click-test-min` (in-process synthetic clicks, no Accessibility needed): all 3 buttons confirmed.
 
-## Agentes (Claude Code) na ilha
+## Agents (Claude Code) on the island
 
-- Sessões lidas de `<configDir>/sessions/<pid>.json` a cada 3 s; `statusUpdatedAt` dá o “há quanto tempo” no estado (`busy`/`shell` = trabalhando, `idle` = esperando).
-- Título: registro `ai-title` (ou `custom-title`) do transcript `projects/<cwd codificado>/<sessionId>.jsonl`, lendo só os últimos 384 KB e com cache por tamanho; `last-prompt` vira tooltip.
-- `AgentActivityTracker` (puro, testado): alerta **Agente terminou** só em transições observadas trabalhando → ocioso (com tempo de trabalho) e lembretes **Esperando há N min** (5/15 por padrão, configurável). Agentes já ociosos ao abrir o app não geram alerta.
-- UI: bolinhas por agente no modo compacto (laranja pulsando / verde), seção “Agentes” na ilha expandida com contador ao vivo, falas novas do Clawd, colunas novas na página Sessões.
+- Sessions read from `<configDir>/sessions/<pid>.json` every 3 s; `statusUpdatedAt` gives the “how long” in the state (`busy`/`shell` = working, `idle` = waiting).
+- Title: `ai-title` (or `custom-title`) record from the transcript `projects/<encoded cwd>/<sessionId>.jsonl`, reading only the last 384 KB and cached by size; `last-prompt` becomes the tooltip.
+- `AgentActivityTracker` (pure, tested): **Agent finished** alert only on observed working → idle transitions (with work time), and **Waiting for N min** reminders (5/15 by default, configurable). Agents already idle when the app opens don't trigger an alert.
+- UI: one dot per agent in compact mode (pulsing orange / green), an “Agents” section on the expanded island with a live counter, new Clawd lines, new columns on the Sessions page.
 
-## Ações de sessão, sistema e percentual
+## Session actions, system and percentage
 
-- **Abrir / Encerrar sessão** (ilha: botões ao passar o mouse, encerrar com 2º clique “Encerrar?”; dashboard: coluna Ações com confirmação). Abrir sobe a árvore de processos até o app de terminal (Warp, Terminal, iTerm, editores) e o ativa; no Terminal/iTerm2 também seleciona a aba pela TTY (AppleScript, entitlement `automation.apple-events`). Encerrar envia SIGTERM (e oferece SIGKILL se não fechar em 3 s), só se o PID ainda pertencer a um processo `claude` (proteção contra reuso de PID). O histórico continua salvo (`claude --resume`).
-- **“Parar” (interromper o turno sem fechar) não foi implementado**: o Claude Code não expõe isso para outros processos (o socket de peer anuncia só `notify_idle`, `reply_across_default_dirs`, `artifact_yield`) e o efeito de SIGINT externo não pôde ser verificado com segurança — um botão que na prática encerrasse a sessão seria enganoso.
-- **Card de sistema** na ilha expandida (pedido do usuário, amplia o escopo original da V1): RAM usada/total, CPU e memória residente das sessões do Claude Code. Amostragem a cada 2,5 s só enquanto a ilha está aberta.
-- **Percentual compacto = usado** (igual ao `/usage` do Claude). Antes mostrava o restante (37% quando o uso era 63%), o que confundia. Opção em Ajustes para voltar ao restante.
-- **HTTP 429 no endpoint de uso** agora cai para o provider de headers; falhas de autenticação não caem (esconderiam o problema real).
-- Self-test travava (MainActor chamado com a thread principal bloqueada) — corrigido.
+- **Open / End session** (island: buttons on hover, end requires a 2nd click “End?”; dashboard: Actions column with confirmation). Open walks up the process tree to the terminal app (Warp, Terminal, iTerm, editors) and activates it; in Terminal/iTerm2 it also selects the tab by TTY (AppleScript, `automation.apple-events` entitlement). End sends SIGTERM (and offers SIGKILL if it doesn't close within 3 s), only if the PID still belongs to a `claude` process (protection against PID reuse). The history stays saved (`claude --resume`).
+- **“Stop” (interrupt the turn without closing) was not implemented**: Claude Code doesn't expose this to other processes (the peer socket only advertises `notify_idle`, `reply_across_default_dirs`, `artifact_yield`) and the effect of an external SIGINT couldn't be verified safely — a button that in practice ended the session would be misleading.
+- **System card** on the expanded island (user request, extends the original V1 scope): used/total RAM, CPU and resident memory of Claude Code sessions. Sampled every 2.5 s only while the island is open.
+- **Compact percentage = used** (same as Claude's `/usage`). It used to show the remaining amount (37% when usage was 63%), which was confusing. Option in Settings to switch back to remaining.
+- **HTTP 429 on the usage endpoint** now falls back to the headers provider; authentication failures don't fall back (that would hide the real problem).
+- Self-test hung (MainActor called with the main thread blocked) — fixed.
 
 ## Open source
 
-- Licença MIT (`LICENSE`), `README.md` com aviso de não afiliação à Anthropic, `CONTRIBUTING.md`, `SECURITY.md` (reporte privado via GitHub Security Advisories), templates de issue/PR e CI no GitHub Actions (`macos-15`: build, testes e `.app` como artefato). Workflow `Release`: tag `v*` → testes → `.app` → `.zip` + SHA256 em GitHub Releases (arm64; app assinado ad-hoc, sem notarização — instruções de `xattr` nas notas). Modo `--demo` (dados fictícios, banco em memória) gera os prints de `docs/screenshots/`.
+- MIT license (`LICENSE`), `README.md` with a non-affiliation disclaimer regarding Anthropic, `CONTRIBUTING.md`, `SECURITY.md` (private reporting via GitHub Security Advisories), issue/PR templates and CI on GitHub Actions (`macos-15`: build, tests and the `.app` as an artifact). `Release` workflow: `v*` tag → tests → `.app` → `.zip` + SHA256 on GitHub Releases (arm64; ad-hoc signed app, not notarized — `xattr` instructions in the notes). `--demo` mode (fictional data, in-memory database) generates the screenshots in `docs/screenshots/`.
 
 ## Easter egg 🥚
 
-- Agradecimento ao Lucas Tomaz, dev que ajudou com o fluxo de múltiplas contas (`.token`) e os headers de rate limit. Na primeira execução num Mac em que o nome do usuário do macOS ou o nome da conta Claude contém a palavra “Lucas”, o Clawd comemora com “É o vibe codas, pai! 🎉” (3 vezes, ~40 s de intervalo) e nunca mais (`settings.easterEggShown`). `--easter-egg` força a cena.
-- **CI**: `build_app.sh` falhava (exit 128) em checkout raso sem tags — `git describe` + `pipefail`. Corrigido com `|| true` e verificado num clone `--depth 1 --no-tags`.
+- A thank-you to Lucas Tomaz, the dev who helped with the multi-account workflow (`.token`) and the rate limit headers. On the first run on a Mac where the macOS user name or the Claude account name contains the word “Lucas”, Clawd celebrates with “É o vibe codas, pai! 🎉” (Brazilian Portuguese for roughly “that's the vibe coder, dude!”) (3 times, ~40 s apart) and never again (`settings.easterEggShown`). `--easter-egg` forces the scene.
+- **CI**: `build_app.sh` failed (exit 128) on a shallow checkout without tags — `git describe` + `pipefail`. Fixed with `|| true` and verified on a `--depth 1 --no-tags` clone.
 
-## Próximas tarefas
+## Localization (EN / pt-BR)
 
-- [ ] Usar o logo oficial: salvar como `Resources/AppIcon.png` (1024×1024) e rodar o build.
-- [ ] Arte autorizada do Clawd em `Resources/Clawd/<Estado>/*.png` (se disponível).
-- [ ] Testar interação real com mouse (hover, clique, colapso) em monitor externo sem notch.
-- [ ] Mapear sessões abertas via `claude-<conta>` para a conta correta (hoje aparecem como “não identificada”).
-- [ ] Assinatura Developer ID + notarização; instalar em /Applications (necessário para “Abrir ao iniciar sessão”).
-- [ ] Instalar Xcode para testes de UI (XCUITest) e Instruments (perf/energia).
-- [ ] Localização en-US.
+- Runtime localization with English source strings as keys (`L("…")`, `%@` args) and pt-BR tables (`L10n+UI.swift`, `L10n+Core.swift`); Clawd's original Portuguese lines kept as `animadoPT`/`zenPT`/`sarcasticoPT`.
+- **Settings → Language**: System / English / Português. *System* uses `Bundle.main.preferredLocalizations` (the app declares `en` + `pt-BR`, so macOS per-app language works; the test runner resolves to English, keeping tests deterministic).
+- Live switching: island and dashboard roots are wrapped in `LanguageRoot` (`.id(language)`); the status-item menu is rebuilt.
+- Chosen over `.lproj`/String Catalogs because extracting SwiftUI keys requires Xcode, which isn't available in this toolchain.
+- `LocalizationTests` scans the sources and fails on any `L("…")` without a pt-BR entry or with mismatched placeholders.
+
+## Next tasks
+
+- [ ] Use the official logo: save it as `Resources/AppIcon.png` (1024×1024) and run the build.
+- [ ] Authorized Clawd artwork in `Resources/Clawd/<State>/*.png` (if available).
+- [ ] Test real mouse interaction (hover, click, collapse) on an external display without a notch.
+- [ ] Map sessions opened via `claude-<account>` to the correct account (today they show up as “unidentified”).
+- [ ] Developer ID signing + notarization; install to /Applications (required for “Open at login”).
+- [ ] Install Xcode for UI tests (XCUITest) and Instruments (perf/energy).
+- [ ] en-US localization.

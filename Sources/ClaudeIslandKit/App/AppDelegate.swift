@@ -45,7 +45,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
                 for variant in ["panel-nonactivating", "panel-plain"] {
                     let style: NSWindow.StyleMask = variant == "panel-plain" ? [.borderless] : [.borderless, .nonactivatingPanel]
                     let p = DebugPanel(contentRect: CGRect(x: 300, y: 300, width: 200, height: 100), styleMask: style, backing: .buffered, defer: false)
-                    p.contentView = FirstMouseHostingView(rootView: Button("Teste") { DiagLog.write("MIN BUTTON FIRED \(variant)") }.frame(width: 200, height: 100))
+                    p.contentView = FirstMouseHostingView(rootView: Button("Test") { DiagLog.write("MIN BUTTON FIRED \(variant)") }.frame(width: 200, height: 100))
                     p.orderFrontRegardless(); p.makeKey()
                     try? await Task.sleep(for: .seconds(0.5))
                     @MainActor func ev(_ t: NSEvent.EventType) -> NSEvent { NSEvent.mouseEvent(with: t, location: CGPoint(x: 100, y: 50), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: p.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)! }
@@ -82,6 +82,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
                 for a in Demo.accounts { await model.add(a) }
                 await model.refreshSessions()
             }
+            // `--language pt|en` (screenshots / QA): overrides the interface language.
+            if let i = CommandLine.arguments.firstIndex(of: "--language"), i + 1 < CommandLine.arguments.count {
+                model.settings.language = CommandLine.arguments[i + 1].hasPrefix("pt") ? .portuguese : .english
+            }
             runEasterEggIfNeeded()
             if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
                 await runSnapshots(to: CommandLine.arguments[i + 1])
@@ -110,6 +114,12 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         model.onSettingsChanged = { [weak self] s in
             guard let self else { return }
+            if L10n.language != s.language {
+                // Views re-render through LanguageRoot; AppKit menus are rebuilt here.
+                L10n.language = s.language
+                self.buildStatusMenu()
+                self.updateStatusIcon()
+            }
             self.director.apply(settings: s.mascot)
             self.island.applyCollectionBehavior()
             self.island.reposition()
@@ -207,7 +217,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
                 try? await Task.sleep(for: .milliseconds(70))
             }
         }
-        islandVM.present(PeekContent(title: "80% da sessão usada", message: "Chefe, estamos chegando no limite!",
+        islandVM.present(PeekContent(title: L("%@% of session used", "80"), message: L("Boss, we're getting close to the limit!"),
                                      symbol: AlertKind.usage80.symbol, level: .yellow, duration: 30))
         await shot("2-peek")
         islandVM.expand()
@@ -216,7 +226,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         model.emitTestAlert(.agentIdle)
         await shot("3b-peek-agent")
         islandVM.collapse()
-        islandVM.present(PeekContent(title: "Abrir sessão", message: "Warp aberto — a sessão está na aba “teste 1”. Clique aqui para eu trocar de aba sozinho.",
+        islandVM.present(PeekContent(title: L("Open session"), message: L("Warp opened — the session is in the “test 1” tab. Click here so I can switch tabs for you."),
                                      symbol: "arrow.up.forward.app", level: .green, duration: 30, action: .openAccessibilitySettings))
         await shot("3c-peek-ax")
         islandVM.collapse(); islandVM.collapse()
@@ -244,15 +254,19 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         updateStatusIcon()
+        buildStatusMenu()
+    }
+
+    private func buildStatusMenu() {
         let menu = NSMenu()
-        menu.addItem(withTitle: "Expandir ilha", action: #selector(toggleIsland), keyEquivalent: "e").target = self
-        menu.addItem(withTitle: "Abrir dashboard", action: #selector(openDashboardAction), keyEquivalent: "d").target = self
-        menu.addItem(withTitle: "Atualizar agora", action: #selector(refreshAction), keyEquivalent: "r").target = self
+        menu.addItem(withTitle: L("Expand island"), action: #selector(toggleIsland), keyEquivalent: "e").target = self
+        menu.addItem(withTitle: L("Open dashboard"), action: #selector(openDashboardAction), keyEquivalent: "d").target = self
+        menu.addItem(withTitle: L("Refresh now"), action: #selector(refreshAction), keyEquivalent: "r").target = self
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Silenciar/ativar Clawd", action: #selector(toggleMute), keyEquivalent: "m").target = self
-        menu.addItem(withTitle: "Ajustes…", action: #selector(openSettings), keyEquivalent: ",").target = self
+        menu.addItem(withTitle: L("Mute/unmute Clawd"), action: #selector(toggleMute), keyEquivalent: "m").target = self
+        menu.addItem(withTitle: L("Settings…"), action: #selector(openSettings), keyEquivalent: ",").target = self
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Sair do Claude Island", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: L("Quit Claude Island"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         statusItem.menu = menu
     }
 
@@ -280,7 +294,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         if let page { dashboardNav.page = page }
         islandVM.collapse()
         if dashboardWindow == nil {
-            let root = DashboardView(model: model, director: director, nav: dashboardNav)
+            let (model, director, nav) = (self.model!, self.director!, dashboardNav)
+            let root = LanguageRoot(model: model) { DashboardView(model: model, director: director, nav: nav) }
             let w = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 1040, height: 700),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                              backing: .buffered, defer: false)

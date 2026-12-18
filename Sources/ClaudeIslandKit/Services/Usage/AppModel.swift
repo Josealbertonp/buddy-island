@@ -157,14 +157,14 @@ public final class AppModel {
         let anon = UUID(uuidString: "00000000-0000-0000-0000-000000000000")!
         switch event {
         case let .becameIdle(key, title, project, worked, accountId):
-            let w = worked.map { " após \(Countdown.format($0)) de trabalho" } ?? ""
+            let w = worked.map { L(" after %@ of work", Countdown.format($0)) } ?? ""
             alert = IslandAlert(accountId: accountId ?? anon, accountName: project, kind: .agentIdle, windowKey: "agent",
-                                title: "Agente terminou", message: "\(title) — pronto\(w). Esperando você.",
+                                title: L("Agent finished"), message: L("%@ — done%@. Waiting for you.", title, w),
                                 createdAt: Date(), dedupKey: "agent|\(key)|idle|\(Int(Date().timeIntervalSince1970))",
                                 subject: title, minutes: worked.map { Int($0 / 60) })
         case let .stillWaiting(key, title, project, minutes, accountId):
             alert = IslandAlert(accountId: accountId ?? anon, accountName: project, kind: .agentWaiting, windowKey: "agent",
-                                title: "Esperando há \(minutes) min", message: "\(title) está parado esperando você.",
+                                title: L("Waiting for %@ min", "\(minutes)"), message: L("%@ is sitting idle waiting for you.", title),
                                 createdAt: Date(), dedupKey: "agent|\(key)|wait\(minutes)|\(Int(Date().timeIntervalSince1970))",
                                 subject: title, minutes: minutes)
         }
@@ -386,16 +386,16 @@ public final class AppModel {
         }.sorted { ($0.window.resetsAt ?? .distantFuture) < ($1.window.resetsAt ?? .distantFuture) }
     }
 
-    /// Clears in-memory dedup keys (used by "Testar alertas" in settings).
+    /// Clears in-memory dedup keys (used by "Test alerts" in settings).
     public func emitTestAlert(_ kind: AlertKind) {
         guard let a = primaryAccount ?? accounts.first else { return }
         let s = states[a.id]?.usage?.session
         let alert = IslandAlert(accountId: a.id, accountName: a.name, kind: kind, windowKey: "session",
-                                title: Demo.isEnabled ? (kind == .agentIdle ? "Agente terminou" : kind.displayName) : "Teste: \(kind.displayName)", message: "Alerta de teste disparado manualmente.",
+                                title: Demo.isEnabled ? (kind == .agentIdle ? L("Agent finished") : kind.displayName) : L("Test: %@", kind.displayName), message: L("Test alert triggered manually."),
                                 createdAt: Date(), dedupKey: "test|\(UUID().uuidString)",
                                 percentUsed: s.map { Int($0.utilization * 100) } ?? 50,
                                 minutesToReset: s?.resetsAt.map { Int($0.timeIntervalSinceNow / 60) } ?? 30,
-                                subject: agents.first?.displayTitle ?? "Agente de teste", minutes: 5)
+                                subject: agents.first?.displayTitle ?? L("Test agent"), minutes: 5)
         onAlert?(alert)
     }
 }

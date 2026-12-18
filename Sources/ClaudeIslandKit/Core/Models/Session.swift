@@ -36,10 +36,10 @@ public struct ClaudeSession: Identifiable, Hashable, Sendable {
 
     public var displayStatus: String {
         switch status {
-        case "busy": "Trabalhando"
-        case "idle": "Ocioso"
+        case "busy": L("Working")
+        case "idle": L("Idle")
         case "shell": "Shell"
-        case nil: "Desconhecido"
+        case nil: L("Unknown")
         case let s?: s.capitalized
         }
     }
@@ -57,7 +57,7 @@ public struct ClaudeSession: Identifiable, Hashable, Sendable {
     }
 
     public var projectName: String {
-        guard let cwd else { return name ?? "Sessão \(pid)" }
+        guard let cwd else { return name ?? L("Session %@", "\(pid)") }
         return URL(fileURLWithPath: cwd).lastPathComponent
     }
 }

@@ -82,7 +82,7 @@ struct AlertEngineTests {
     @Test func eightyWinsOverOverlappingRemaining20() {
         let (a, keys) = run(usage(0.85))
         #expect(a.map(\.kind) == [.usage80])
-        #expect(keys.count == 2) // both marked as fired so "20% restante" doesn't pop later
+        #expect(keys.count == 2) // both marked as fired so "20% remaining" doesn't pop later
     }
 
     @Test func remaining20FiresAloneWithCustomThreshold() {
@@ -211,9 +211,9 @@ struct SpeechEngineTests {
     @Test func phraseBookIsRich() {
         #expect(PhraseBook.totalLineCount >= 100)
         for c in SpeechCategory.allCases {
-            #expect(!PhraseBook.lines(c, style: .animado).isEmpty, "categoria sem falas: \(c)")
+            #expect(!PhraseBook.lines(c, style: .animado).isEmpty, "category with no lines: \(c)")
         }
-        #expect(PhraseBook.lines(.usage90, style: .animado).contains("ÚLTIMA CHANCE, CHEFE!"))
+        #expect(PhraseBook.lines(.usage90, style: .animado).contains("LAST CHANCE, BOSS!"))
     }
 }
 

@@ -1,30 +1,30 @@
-# Política de segurança
+# Security policy
 
-O Claude Island lê credenciais locais do Claude Code (OAuth no Keychain, arquivos `.token`) e guarda Admin API keys no Keychain. Por isso, levamos vulnerabilidades a sério.
+Claude Island reads local Claude Code credentials (OAuth in the Keychain, `.token` files) and stores Admin API keys in the Keychain. That's why we take vulnerabilities seriously.
 
-## Como reportar
+## How to report
 
-**Não abra uma issue pública** para vulnerabilidades.
+**Do not open a public issue** for vulnerabilities.
 
-Use o recurso [Report a vulnerability](https://github.com/Josealbertonp/claude-island/security/advisories/new) do GitHub (Security Advisories privados) e inclua:
+Use GitHub's [Report a vulnerability](https://github.com/Josealbertonp/claude-island/security/advisories/new) feature (private Security Advisories) and include:
 
-- uma descrição do problema e do impacto;
-- os passos para reproduzir;
-- a versão do app e do macOS.
+- a description of the problem and its impact;
+- steps to reproduce;
+- the app and macOS versions.
 
-Você deve receber uma resposta em até 7 dias.
+You should receive a response within 7 days.
 
-## Escopo
+## Scope
 
-Interessam especialmente:
+We are especially interested in:
 
-- vazamento de tokens ou API keys (logs, UI, arquivos, rede);
-- escrita ou alteração não intencional em arquivos do Claude Code;
-- execução de comandos não intencional, por exemplo nas ações "Abrir" e "Encerrar" de sessões ou nos scripts `.command` gerados;
-- envio de dados para serviços que não sejam `api.anthropic.com`.
+- leaking of tokens or API keys (logs, UI, files, network);
+- unintended writes or changes to Claude Code files;
+- unintended command execution, for example in the session "Open" and "End" actions or in the generated `.command` scripts;
+- sending data to services other than `api.anthropic.com`.
 
-## Garantias de design
+## Design guarantees
 
-- Os tokens são lidos só no momento da consulta e nunca são copiados, registrados em log nem renovados.
-- "Encerrar sessão" só envia sinal se o PID ainda pertencer a um processo `claude`, o que protege contra reuso de PID.
-- Não há telemetria. O app só se comunica com `api.anthropic.com`.
+- Tokens are read only at query time and are never copied, logged or refreshed.
+- "End session" only sends a signal if the PID still belongs to a `claude` process, which protects against PID reuse.
+- There is no telemetry. The app only communicates with `api.anthropic.com`.

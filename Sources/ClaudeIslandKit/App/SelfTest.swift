@@ -7,19 +7,19 @@ public enum SelfTest {
         print("Claude Island self-test")
         let discovery = ClaudeAccountDiscoveryProvider()
         let configs = await discovery.discoverConfigs(extraDirs: [])
-        print("• Configs do Claude Code: \(configs.count)")
+        print("• Claude Code configs: \(configs.count)")
         for c in configs {
-            print("  - \(c.configDir.replacingOccurrences(of: NSHomeDirectory(), with: "~")) kind=\(c.kind.rawValue) keychain=\(c.hasKeychainItem) credFile=\(c.hasCredentialsFile) login=\(c.email != nil ? "sim" : "não")")
+            print("  - \(c.configDir.replacingOccurrences(of: NSHomeDirectory(), with: "~")) kind=\(c.kind.rawValue) keychain=\(c.hasKeychainItem) credFile=\(c.hasCredentialsFile) login=\(c.email != nil ? "yes" : "no")")
         }
         let tokenFiles = await discovery.discoverTokenFiles()
-        print("• Arquivos .token: \(tokenFiles.map(\.name))")
+        print("• .token files: \(tokenFiles.map(\.name))")
         let sessions = await discovery.scanSessions(configDirs: configs.map(\.configDir))
         for sess in sessions where sess.isAlive {
             // Not MainActor: self-test blocks the main thread while it runs.
             let host = ProcessInspector.hostApp(of: sess.pid)?.localizedName ?? "?"
             print("  - pid \(sess.pid) \(sess.status ?? "?") host=\(host) tty=\(ProcessInspector.ttyPath(of: sess.pid) ?? "?") name=\(ProcessInspector.name(of: sess.pid) ?? "?")")
         }
-        print("• Sessões: \(sessions.count) (ativas: \(sessions.filter(\.isAlive).count), trabalhando: \(sessions.filter { $0.isAlive && $0.status == "busy" }.count))")
+        print("• Sessions: \(sessions.count) (alive: \(sessions.filter(\.isAlive).count), working: \(sessions.filter { $0.isAlive && $0.status == "busy" }.count))")
 
         let provider = RoutingSubscriptionProvider()
         var failures: Int32 = 0
@@ -31,13 +31,13 @@ public enum SelfTest {
             do {
                 let u = try await provider.fetchUsage(for: a)
                 let desc = u.windows.map { w in
-                    "\(w.kind.storageKey)=\(Int((w.utilization * 100).rounded()))% reset=\(w.resetsAt.map { ISO8601.string($0) } ?? "n/d")"
+                    "\(w.kind.storageKey)=\(Int((w.utilization * 100).rounded()))% reset=\(w.resetsAt.map { ISO8601.string($0) } ?? "n/a")"
                 }.joined(separator: "  ")
-                print("• Uso [\(a.name.replacingOccurrences(of: NSHomeDirectory(), with: "~"))]: \(desc)")
-                print("  nível: \(UsageThresholds.default.worstLevel(u).displayName)")
+                print("• Usage [\(a.name.replacingOccurrences(of: NSHomeDirectory(), with: "~"))]: \(desc)")
+                print("  level: \(UsageThresholds.default.worstLevel(u).displayName)")
             } catch {
                 failures += 1
-                print("• Uso [\(a.name)]: indisponível — \((error as? LocalizedError)?.errorDescription ?? "\(error)")")
+                print("• Usage [\(a.name)]: unavailable — \((error as? LocalizedError)?.errorDescription ?? "\(error)")")
             }
         }
         return failures == 0 ? 0 : 1

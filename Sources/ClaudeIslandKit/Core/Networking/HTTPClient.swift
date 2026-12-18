@@ -41,7 +41,7 @@ public struct URLSessionHTTPClient: HTTPClient {
         for (k, v) in headers { request.setValue(v, forHTTPHeaderField: k) }
         do {
             let (data, response) = try await session.data(for: request)
-            guard let http = response as? HTTPURLResponse else { throw ProviderError.network("resposta inválida") }
+            guard let http = response as? HTTPURLResponse else { throw ProviderError.network("invalid response") }
             var h: [String: String] = [:]
             for (k, v) in http.allHeaderFields { h[String(describing: k).lowercased()] = String(describing: v) }
             return HTTPResponse(status: http.statusCode, headers: h, body: data)

@@ -6,14 +6,14 @@ import Foundation
 public enum SessionActions {
     public enum OpenResult: Equatable, Sendable { case focusedTab(String), activatedApp(String), notFound }
 
-    /// Human-readable hint shown in the island after "Abrir".
+    /// Human-readable hint shown in the island after "Open".
     public static func hint(for result: OpenResult, session: ClaudeSession) -> String? {
         switch result {
         case .focusedTab: return nil
         case .activatedApp(let app):
-            return "\(app) aberto — a sessão está na aba “\(session.displayTitle)”"
-                + (AXTabFocuser.isTrusted ? "." : ". Clique aqui para eu trocar de aba sozinho.")
-        case .notFound: return "Não encontrei o terminal desta sessão."
+            return L("%@ opened — the session is in the “%@” tab", app, session.displayTitle)
+                + (AXTabFocuser.isTrusted ? "." : L(". Click here to let me switch tabs for you."))
+        case .notFound: return L("Couldn't find this session's terminal.")
         }
     }
 
@@ -94,8 +94,8 @@ public enum SessionActions {
     public static func end(_ session: ClaudeSession, force: Bool, timeout: TimeInterval = 3) async -> EndResult {
         switch ProcessInspector.signal(session.pid, force ? SIGKILL : SIGTERM, expectedName: "claude") {
         case .failure(.notRunning): return .notRunning
-        case .failure(.unexpectedProcess(let n)): return .refused("O PID \(session.pid) agora pertence a “\(n)”, não ao Claude Code.")
-        case .failure(.failed(let e)): return .refused("Falha ao enviar sinal (errno \(e)).")
+        case .failure(.unexpectedProcess(let n)): return .refused(L("PID %@ now belongs to “%@”, not Claude Code.", "\(session.pid)", n))
+        case .failure(.failed(let e)): return .refused(L("Failed to send signal (errno %@).", "\(e)"))
         case .success: break
         }
         DiagLog.write("end session \(session.pid) force=\(force)")

@@ -13,14 +13,14 @@ public enum ProviderError: Error, Equatable, Sendable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .noCredential: "Nenhuma credencial encontrada para esta conta."
-        case .expiredToken: "O token OAuth expirou. Abra o Claude Code para renová-lo."
-        case .unauthorized: "Credencial recusada pelo servidor."
-        case .rateLimited: "Muitas consultas; tentando novamente mais tarde."
-        case .network(let m): "Erro de rede: \(m)"
-        case .badResponse(let code): "Resposta inesperada do servidor (HTTP \(code))."
-        case .decoding(let m): "Formato de resposta desconhecido: \(m)"
-        case .unsupported: "Este tipo de conta não oferece esse dado."
+        case .noCredential: L("No credential found for this account.")
+        case .expiredToken: L("The OAuth token has expired. Open Claude Code to renew it.")
+        case .unauthorized: L("Credential rejected by the server.")
+        case .rateLimited: L("Too many requests; retrying later.")
+        case .network(let m): L("Network error: %@", m)
+        case .badResponse(let code): L("Unexpected server response (HTTP %@).", "\(code)")
+        case .decoding(let m): L("Unknown response format: %@", m)
+        case .unsupported: L("This account type does not provide this data.")
         }
     }
 

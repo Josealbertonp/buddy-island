@@ -12,7 +12,7 @@ public enum AccountKind: String, Codable, CaseIterable, Sendable {
         case .team: "Claude Team"
         case .enterprise: "Claude Enterprise"
         case .api: "Claude API"
-        case .unknown: "Desconhecido"
+        case .unknown: L("Unknown")
         }
     }
 
@@ -46,10 +46,10 @@ public enum AuthMethod: String, Codable, CaseIterable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .claudeCodeOAuth: "OAuth do Claude Code"
-        case .tokenFile: "Arquivo .token (setup-token)"
+        case .claudeCodeOAuth: L("Claude Code OAuth")
+        case .tokenFile: L(".token file (setup-token)")
         case .adminAPIKey: "Admin API Key"
-        case .none: "Sem credencial"
+        case .none: L("No credential")
         }
     }
 }
@@ -59,15 +59,15 @@ public enum ConnectionStatus: String, Codable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .unknown: "Aguardando"
-        case .connected: "Conectada"
-        case .refreshing: "Atualizando"
-        case .expiredToken: "Token expirado"
-        case .authFailed: "Falha de autenticação"
-        case .disconnected: "Desconectada"
-        case .rateLimited: "Limite de consultas"
-        case .unavailable: "Indisponível"
-        case .disabled: "Monitoramento desativado"
+        case .unknown: L("Waiting")
+        case .connected: L("Connected")
+        case .refreshing: L("Refreshing")
+        case .expiredToken: L("Token expired")
+        case .authFailed: L("Authentication failed")
+        case .disconnected: L("Disconnected")
+        case .rateLimited: L("Rate limited")
+        case .unavailable: L("Unavailable")
+        case .disabled: L("Monitoring off")
         }
     }
 

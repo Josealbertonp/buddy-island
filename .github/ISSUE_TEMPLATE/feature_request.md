@@ -1,11 +1,11 @@
 ---
-name: Ideia / melhoria
-about: Sugira algo novo para a ilha ou para o Clawd
+name: Idea / improvement
+about: Suggest something new for the island or for Clawd
 labels: enhancement
 ---
 
-**Qual problema isso resolve?**
+**What problem does this solve?**
 
-**Como você imagina?**
+**How do you picture it?**
 
-**Alternativas consideradas**
+**Alternatives considered**

@@ -117,7 +117,7 @@ public struct ClaudeAccountDiscoveryProvider: AccountDiscoveryProviding {
         )
     }
 
-    /// Token files used by the `claude-<conta>` shell workflow (`~/.config/claude/*.token`).
+    /// Token files used by the `claude-<account>` shell workflow (`~/.config/claude/*.token`).
     public func discoverTokenFiles() async -> [DiscoveredTokenFile] {
         let dir = home.appendingPathComponent(".config/claude")
         let fm = FileManager.default

@@ -9,9 +9,9 @@ public enum UsageWindowKind: Hashable, Codable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .session: "Sessão (5h)"
-        case .weekly: "Semanal"
-        case .weeklyModel(let m): "Semanal \(m.capitalized)"
+        case .session: L("Session (5h)")
+        case .weekly: L("Weekly")
+        case .weeklyModel(let m): L("Weekly %@", m.capitalized)
         case .other(let k): k.replacingOccurrences(of: "_", with: " ").capitalized
         }
     }
@@ -126,11 +126,11 @@ public enum UsageLevel: String, Codable, Sendable, Comparable {
 
     public var displayName: String {
         switch self {
-        case .unavailable: "Indisponível"
-        case .green: "Tranquilo"
-        case .yellow: "Atenção"
-        case .red: "Crítico"
-        case .sleeping: "Limite atingido"
+        case .unavailable: L("Unavailable")
+        case .green: L("Healthy")
+        case .yellow: L("Heads up")
+        case .red: L("Critical")
+        case .sleeping: L("Limit reached")
         }
     }
 }

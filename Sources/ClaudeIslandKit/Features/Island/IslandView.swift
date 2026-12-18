@@ -251,12 +251,13 @@ struct IslandView: View {
 
     private var clawdCaption: String {
         switch director.state {
-        case .sleeping: "Clawd está dormindo 💤"
-        case .working: "Clawd está trabalhando"
-        case .panic: "Clawd entrou em pânico!"
-        case .worried: "Clawd está preocupado"
-        case .happy: "Clawd está feliz"
-        default: model.activeSessions.isEmpty ? "Nenhuma sessão ativa" : "\(model.activeSessions.count) sessão(ões) do Claude Code"
+        case .sleeping: L("Clawd is sleeping 💤")
+        case .working: L("Clawd is working")
+        case .panic: L("Clawd is panicking!")
+        case .worried: L("Clawd is worried")
+        case .happy: L("Clawd is happy")
+        default: model.activeSessions.isEmpty ? L("No active sessions")
+            : model.activeSessions.count == 1 ? L("1 Claude Code session") : L("%@ Claude Code sessions", "\(model.activeSessions.count)")
         }
     }
 
@@ -270,9 +271,9 @@ struct IslandView: View {
                     .rotationEffect(.degrees(model.isRefreshing ? 360 : 0))
                     .animation(model.isRefreshing ? .linear(duration: 1).repeatForever(autoreverses: false) : .default, value: model.isRefreshing)
             }
-            .help("Atualizar agora")
-            Button { DiagLog.write("button dashboard"); openDashboard() } label: { Image(systemName: "square.grid.2x2") }.help("Abrir dashboard")
-            Button { DiagLog.write("button collapse"); vm.collapse() } label: { Image(systemName: "chevron.up") }.help("Recolher")
+            .help(L("Refresh now"))
+            Button { DiagLog.write("button dashboard"); openDashboard() } label: { Image(systemName: "square.grid.2x2") }.help(L("Open dashboard"))
+            Button { DiagLog.write("button collapse"); vm.collapse() } label: { Image(systemName: "chevron.up") }.help(L("Collapse"))
         }
         .buttonStyle(IslandIconButtonStyle())
         .padding(.horizontal, f + 18)
@@ -282,10 +283,10 @@ struct IslandView: View {
         VStack(alignment: .leading, spacing: 6) {
             if model.accounts.filter(\.isMonitored).isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Nenhuma conta monitorada").font(.system(size: 12, weight: .semibold))
-                    Text("Abra o dashboard para adicionar ou detectar contas do Claude.")
+                    Text(L("No monitored accounts")).font(.system(size: 12, weight: .semibold))
+                    Text(L("Open the dashboard to add or detect Claude accounts."))
                         .font(.system(size: 11)).foregroundStyle(Theme.secondaryText)
-                    Button("Abrir dashboard", action: openDashboard).controlSize(.small)
+                    Button(L("Open dashboard"), action: openDashboard).controlSize(.small)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             } else {
@@ -305,7 +306,7 @@ struct IslandView: View {
                                   vm.collapse()
                                   if let hint = SessionActions.hint(for: result, session: s) {
                                       let needsAX = !AXTabFocuser.isTrusted && result != .notFound
-                                      vm.present(PeekContent(title: "Abrir sessão", message: hint, symbol: "arrow.up.forward.app",
+                                      vm.present(PeekContent(title: L("Open session"), message: hint, symbol: "arrow.up.forward.app",
                                                              level: .green, duration: needsAX ? 10 : 6,
                                                              action: needsAX ? .openAccessibilitySettings : nil))
                                   }
@@ -325,12 +326,12 @@ struct IslandView: View {
     private var footer: some View {
         HStack(spacing: 6) {
             Image(systemName: "terminal").font(.system(size: 9))
-            Text(model.activeSessions.isEmpty ? "Nenhum agente ativo"
-                 : "\(model.busySessions) trabalhando · \(model.waitingAgents) esperando")
+            Text(model.activeSessions.isEmpty ? L("No active agents")
+                 : L("%@ working · %@ waiting", "\(model.busySessions)", "\(model.waitingAgents)"))
             Spacer()
             if let next = model.upcomingResets.first, let r = next.window.resetsAt {
                 Image(systemName: "timer").font(.system(size: 9))
-                Text("\(next.window.kind.shortName) reseta em \(Countdown.format(r.timeIntervalSince(model.now)))")
+                Text(L("%@ resets in %@", next.window.kind.shortName, Countdown.format(r.timeIntervalSince(model.now))))
             }
         }
         .font(.system(size: 10, weight: .medium))
@@ -383,7 +384,7 @@ struct IslandAccountRow: View {
             if account.auth == .adminAPIKey {
                 if let api = state.apiUsage {
                     HStack {
-                        Text("7d: \(api.totalInput.formatted()) in · \(api.totalOutput.formatted()) out")
+                        Text(L("7d: %@ in · %@ out", api.totalInput.formatted(), api.totalOutput.formatted()))
                         Spacer()
                         if let c = api.totalCostUSD { Text(c, format: .currency(code: "USD")) }
                     }
@@ -392,8 +393,8 @@ struct IslandAccountRow: View {
                 } else { unavailable }
             } else if let usage = state.usage {
                 HStack(spacing: 12) {
-                    UsageBar(window: usage.session, title: "Sessão 5h", thresholds: thresholds, now: now, compact: true)
-                    UsageBar(window: usage.weekly, title: "Semanal", thresholds: thresholds, now: now, compact: true)
+                    UsageBar(window: usage.session, title: L("Session 5h"), thresholds: thresholds, now: now, compact: true)
+                    UsageBar(window: usage.weekly, title: L("Weekly"), thresholds: thresholds, now: now, compact: true)
                 }
                 HStack {
                     Text(resetLine(usage.session, label: "5h"))
@@ -418,9 +419,9 @@ struct IslandAccountRow: View {
     }
 
     private func resetLine(_ w: UsageWindow?, label: String) -> String {
-        guard let w else { return "\(label): indisponível" }
-        guard let r = w.resetsAt else { return "\(label): reset não informado" }
-        return r > now ? "\(label) reseta em \(Countdown.format(r.timeIntervalSince(now)))" : "\(label): aguardando reset"
+        guard let w else { return L("%@: unavailable", label) }
+        guard let r = w.resetsAt else { return L("%@: reset time unknown", label) }
+        return r > now ? L("%@ resets in %@", label, Countdown.format(r.timeIntervalSince(now))) : L("%@: waiting for reset", label)
     }
 }
 

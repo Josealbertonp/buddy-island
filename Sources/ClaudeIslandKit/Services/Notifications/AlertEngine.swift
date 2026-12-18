@@ -47,36 +47,36 @@ public struct AlertEngine: Sendable {
                 var list: [IslandAlert] = []
 
                 if w.isExhausted {
-                    list.append(make(.limitReached, w, cycle: cycle, title: "Limite atingido — \(name)",
-                                     message: "\(acct.name): limite \(name.lowercased()) atingido." + resetSuffix(w, input.now)))
+                    list.append(make(.limitReached, w, cycle: cycle, title: L("Limit reached — %@", name),
+                                     message: L("%@: %@ limit reached.", acct.name, name.lowercased()) + resetSuffix(w, input.now)))
                 } else if w.kind == .session {
                     if w.utilization >= 0.9 {
-                        list.append(make(.usage90, w, cycle: cycle, title: "90% da sessão usada", message: "\(acct.name) já usou \(pct)% da sessão."))
+                        list.append(make(.usage90, w, cycle: cycle, title: L("90% of session used"), message: L("%@ has already used %@% of the session.", acct.name, "\(pct)")))
                     }
                     if w.utilization >= 0.8 {
-                        list.append(make(.usage80, w, cycle: cycle, title: "80% da sessão usada", message: "\(acct.name) está em \(pct)% da sessão."))
+                        list.append(make(.usage80, w, cycle: cycle, title: L("80% of session used"), message: L("%@ is at %@% of the session.", acct.name, "\(pct)")))
                     }
                     if w.remaining < input.thresholds.redBelow - 1e-9 {
-                        list.append(make(.remaining20, w, cycle: cycle, title: "Restam \(100 - pct)% da sessão",
-                                         message: "\(acct.name): pouco limite restante." + resetSuffix(w, input.now)))
+                        list.append(make(.remaining20, w, cycle: cycle, title: L("%@% of session left", "\(100 - pct)"),
+                                         message: L("%@: little limit left.", acct.name) + resetSuffix(w, input.now)))
                     }
                     if let reset = w.resetsAt {
                         let mins = reset.timeIntervalSince(input.now) / 60
                         if mins > 0 && mins <= 5 {
-                            list.append(make(.reset5min, w, cycle: cycle, title: "Sessão reseta em \(Int(ceil(mins))) min",
-                                             message: "\(acct.name): o limite da sessão renova em instantes."))
+                            list.append(make(.reset5min, w, cycle: cycle, title: L("Session resets in %@ min", "\(Int(ceil(mins)))"),
+                                             message: L("%@: the session limit renews in a moment.", acct.name)))
                         } else if mins > 5 && mins <= 30 {
                             if w.utilization < 0.25 {
-                                list.append(make(.lowUsageResetSoon, w, cycle: cycle, title: "Sessão quase sem uso",
-                                                 message: "\(acct.name) usou só \(pct)% e a sessão reseta em \(Int(ceil(mins))) min."))
+                                list.append(make(.lowUsageResetSoon, w, cycle: cycle, title: L("Session barely used"),
+                                                 message: L("%@ used only %@% and the session resets in %@ min.", acct.name, "\(pct)", "\(Int(ceil(mins)))")))
                             }
-                            list.append(make(.reset30min, w, cycle: cycle, title: "Sessão reseta em \(Int(ceil(mins))) min",
-                                             message: "\(acct.name): reset da sessão se aproximando."))
+                            list.append(make(.reset30min, w, cycle: cycle, title: L("Session resets in %@ min", "\(Int(ceil(mins)))"),
+                                             message: L("%@: session reset approaching.", acct.name)))
                         }
                     }
                 } else if w.kind == .weekly, w.utilization >= 0.8 {
-                    list.append(make(.weeklyNear, w, cycle: cycle, title: "Limite semanal em \(pct)%",
-                                     message: "\(acct.name) está perto do limite semanal." + resetSuffix(w, input.now)))
+                    list.append(make(.weeklyNear, w, cycle: cycle, title: L("Weekly limit at %@%", "\(pct)"),
+                                     message: L("%@ is close to the weekly limit.", acct.name) + resetSuffix(w, input.now)))
                 }
 
                 // Reset completed: previous cycle was exhausted (or its reset time passed) and a new cycle began.
@@ -84,7 +84,7 @@ public struct AlertEngine: Sendable {
                    prevReset <= input.now, (w.resetsAt ?? .distantPast) > prevReset, w.utilization < prev.utilization,
                    prev.utilization >= 0.5 {
                     list.append(make(.resetCompleted, prev, cycle: String(Int(prevReset.timeIntervalSince1970 / 60)),
-                                     title: "Limite renovado — \(name)", message: "\(acct.name): \(name.lowercased()) resetou. Tudo liberado!"))
+                                     title: L("Limit reset — %@", name), message: L("%@: %@ has reset. All clear!", acct.name, name.lowercased())))
                 }
                 slots[w.kind.storageKey] = list
             }
@@ -95,13 +95,13 @@ public struct AlertEngine: Sendable {
             let day = String(Int(input.now.timeIntervalSince1970 / 3600))
             switch input.status {
             case .authFailed, .expiredToken:
-                slots["conn"] = [make(.authFailed, nil, cycle: day, title: "Falha de autenticação",
+                slots["conn"] = [make(.authFailed, nil, cycle: day, title: L("Authentication failed"),
                                       message: input.status == .expiredToken
-                                        ? "\(acct.name): o token do Claude Code expirou. Abra o Claude Code para renovar."
-                                        : "\(acct.name): credencial recusada pelo servidor.")]
+                                        ? L("%@: the Claude Code token has expired. Open Claude Code to renew it.", acct.name)
+                                        : L("%@: credential rejected by the server.", acct.name))]
             case .disconnected where input.previousStatus == .connected:
-                slots["conn"] = [make(.disconnected, nil, cycle: day, title: "Conta desconectada",
-                                      message: "\(acct.name): não foi possível consultar o uso.")]
+                slots["conn"] = [make(.disconnected, nil, cycle: day, title: L("Account disconnected"),
+                                      message: L("%@: could not fetch usage.", acct.name))]
             default: break
             }
         }
@@ -118,7 +118,7 @@ public struct AlertEngine: Sendable {
 
     private func resetSuffix(_ w: UsageWindow, _ now: Date) -> String {
         guard let r = w.resetsAt, r > now else { return "" }
-        return " Reset em \(Countdown.format(r.timeIntervalSince(now)))."
+        return L(" Resets in %@.", Countdown.format(r.timeIntervalSince(now)))
     }
 }
 

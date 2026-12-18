@@ -2,13 +2,22 @@ name: Release
 
 # Publishes a downloadable "Claude Island.app" (zipped) to GitHub Releases.
 # Trigger: push a tag like v0.1.0  →  git tag v0.1.0 && git push origin v0.1.0
+#
+# Signing & notarization (optional, recommended): add these repository secrets and every
+# release is signed with Developer ID and notarized by Apple, so it opens with no warning.
+#   MACOS_CERTIFICATE           base64 of the "Developer ID Application" certificate exported as .p12
+#   MACOS_CERTIFICATE_PASSWORD  password of that .p12
+#   APPLE_ID                    Apple ID email of the developer account
+#   APPLE_TEAM_ID               10-character Team ID
+#   APPLE_APP_PASSWORD          app-specific password (appleid.apple.com → Sign-In and Security)
+# Without them the app is ad-hoc signed and users must allow it manually on first launch.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag a publicar (ex.: v0.1.0)"
+        description: "Tag to publish (e.g. v0.1.0)"
         required: true
 
 permissions:
@@ -17,7 +26,13 @@ permissions:
 jobs:
   release:
     runs-on: macos-15   # Apple Silicon — every notched MacBook is Apple Silicon
-    timeout-minutes: 30
+    timeout-minutes: 45
+    env:
+      MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+      MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,8 +48,41 @@ jobs:
       - name: Test
         run: swift test
 
+      - name: Import Developer ID certificate
+        id: cert
+        if: env.MACOS_CERTIFICATE != ''
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/cert.p12" -P "$MACOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
+          IDENTITY=$(security find-identity -v -p codesigning "$KEYCHAIN" | grep "Developer ID Application" | head -1 | sed -E 's/.*"(.*)".*/\1/')
+          if [ -z "$IDENTITY" ]; then echo "::error::No 'Developer ID Application' identity in MACOS_CERTIFICATE"; exit 1; fi
+          echo "identity=$IDENTITY" >> "$GITHUB_OUTPUT"
+
       - name: Build app
-        run: VERSION="${{ steps.v.outputs.version }}" Scripts/build_app.sh release
+        run: |
+          VERSION="${{ steps.v.outputs.version }}" \
+          SIGN_IDENTITY="${{ steps.cert.outputs.identity || '-' }}" \
+          Scripts/build_app.sh release
+
+      - name: Notarize & staple
+        id: notarize
+        if: steps.cert.outputs.identity != '' && env.APPLE_ID != ''
+        run: |
+          ditto -c -k --keepParent "build/Claude Island.app" "$RUNNER_TEMP/notarize.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" \
+            --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" \
+            --wait --timeout 30m
+          xcrun stapler staple "build/Claude Island.app"
+          spctl --assess --type execute --verbose "build/Claude Island.app"
+          echo "done=true" >> "$GITHUB_OUTPUT"
 
       - name: Package
         run: |
@@ -46,25 +94,41 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          NOTARIZED: ${{ steps.notarize.outputs.done == 'true' }}
         run: |
           TAG="${{ steps.v.outputs.tag }}"
-          NOTES=$(cat <<'MD'
-          ## Instalação
+          if [ "$NOTARIZED" = "true" ]; then
+          cat > "$RUNNER_TEMP/notes.md" <<'MD'
+          ## Installation
 
-          1. Baixe **Claude-Island-…-arm64.zip** abaixo e descompacte.
-          2. Arraste **Claude Island.app** para **Aplicativos**.
-          3. Na primeira vez, o macOS bloqueia apps sem notarização da Apple. Rode no Terminal:
+          1. Download **Claude-Island-…-arm64.zip** below and unzip it.
+          2. Drag **Claude Island.app** to **Applications** and open it.
+
+          Signed with Developer ID and notarized by Apple. Requires macOS 14+ on a Mac with Apple Silicon.
+          Unofficial project, not affiliated with Anthropic.
+          MD
+          else
+          cat > "$RUNNER_TEMP/notes.md" <<'MD'
+          ## Installation
+
+          1. Download **Claude-Island-…-arm64.zip** below and unzip it.
+          2. Drag **Claude Island.app** to **Applications**.
+          3. On first launch, macOS blocks apps that aren't notarized by Apple. Run in Terminal:
              ```bash
              xattr -dr com.apple.quarantine "/Applications/Claude Island.app"
              ```
-             ou abra **Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim**.
+             or open **System Settings → Privacy & Security → Open Anyway**.
 
-          Requer macOS 14+ em Mac com Apple Silicon. Projeto não oficial, sem afiliação com a Anthropic.
+          Requires macOS 14+ on a Mac with Apple Silicon. Unofficial project, not affiliated with Anthropic.
           MD
-          )
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" build/Claude-Island-*.zip build/SHA256SUMS.txt --clobber
           else
             gh release create "$TAG" build/Claude-Island-*.zip build/SHA256SUMS.txt \
-              --title "Claude Island $TAG" --notes "$NOTES" --generate-notes
+              --title "Claude Island $TAG" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes
           fi
+
+      - name: Clean up keychain
+        if: always() && steps.cert.outputs.identity != ''
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true

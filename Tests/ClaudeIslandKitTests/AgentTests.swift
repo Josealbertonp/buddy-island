@@ -6,7 +6,7 @@ import Testing
 struct AgentTests {
     let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 
-    func session(_ status: String, since: Date, id: String = "s1", title: String? = "Refatorar login", alive: Bool = true) -> ClaudeSession {
+    func session(_ status: String, since: Date, id: String = "s1", title: String? = "Refactor login", alive: Bool = true) -> ClaudeSession {
         ClaudeSession(pid: 1, sessionId: id, cwd: "/Users/a/app", status: status, statusSince: since, title: title,
                       configDir: "/Users/a/.claude", isAlive: alive)
     }
@@ -17,7 +17,7 @@ struct AgentTests {
         #expect(t.update(sessions: [session("busy", since: t0)], now: t0.addingTimeInterval(60)).isEmpty)
         let done = t0.addingTimeInterval(12 * 60)
         let ev = t.update(sessions: [session("idle", since: done)], now: done)
-        #expect(ev == [.becameIdle(sessionKey: "s1", title: "Refatorar login", project: "app", workedFor: TimeInterval(12 * 60), accountId: nil)])
+        #expect(ev == [.becameIdle(sessionKey: "s1", title: "Refactor login", project: "app", workedFor: TimeInterval(12 * 60), accountId: nil)])
         #expect(t.update(sessions: [session("idle", since: done)], now: done.addingTimeInterval(30)).isEmpty) // no repeat
     }
 
@@ -28,7 +28,7 @@ struct AgentTests {
         _ = t.update(sessions: [session("idle", since: idle)], now: idle)
         #expect(t.update(sessions: [session("idle", since: idle)], now: idle.addingTimeInterval(4 * 60)).isEmpty)
         let r5 = t.update(sessions: [session("idle", since: idle)], now: idle.addingTimeInterval(5 * 60 + 1))
-        #expect(r5 == [.stillWaiting(sessionKey: "s1", title: "Refatorar login", project: "app", minutes: 5, accountId: nil)])
+        #expect(r5 == [.stillWaiting(sessionKey: "s1", title: "Refactor login", project: "app", minutes: 5, accountId: nil)])
         #expect(t.update(sessions: [session("idle", since: idle)], now: idle.addingTimeInterval(6 * 60)).isEmpty)
         let r15 = t.update(sessions: [session("idle", since: idle)], now: idle.addingTimeInterval(15 * 60 + 1))
         #expect(r15.count == 1)
@@ -59,7 +59,7 @@ struct AgentTests {
     }
 
     @Test func displayTitleFallbacks() {
-        #expect(session("idle", since: t0, title: "Corrigir bug").displayTitle == "Corrigir bug")
+        #expect(session("idle", since: t0, title: "Fix bug").displayTitle == "Fix bug")
         #expect(session("idle", since: t0, title: nil).displayTitle == "app")
     }
 
@@ -68,18 +68,18 @@ struct AgentTests {
         let proj = dir.appendingPathComponent("projects").appendingPathComponent(SessionTranscriptReader.encode(cwd: "/Users/a/my.app"))
         try FileManager.default.createDirectory(at: proj, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
-        var lines = [#"{"type":"ai-title","aiTitle":"Título antigo","sessionId":"abc"}"#]
-        for i in 0..<2000 { lines.append(#"{"type":"user","message":{"content":"linha \#(i) com bastante texto para ocupar espaço"}}"#) }
-        lines.append(#"{"type":"last-prompt","lastPrompt":"adicione testes","sessionId":"abc"}"#)
-        lines.append(#"{"type":"ai-title","aiTitle":"Adicionar testes ao login","sessionId":"abc"}"#)
+        var lines = [#"{"type":"ai-title","aiTitle":"Old title","sessionId":"abc"}"#]
+        for i in 0..<2000 { lines.append(#"{"type":"user","message":{"content":"line \#(i) with plenty of text to take up space"}}"#) }
+        lines.append(#"{"type":"last-prompt","lastPrompt":"add tests","sessionId":"abc"}"#)
+        lines.append(#"{"type":"ai-title","aiTitle":"Add tests to login","sessionId":"abc"}"#)
         try lines.joined(separator: "\n").write(to: proj.appendingPathComponent("abc.jsonl"), atomically: true, encoding: .utf8)
 
         #expect(SessionTranscriptReader.encode(cwd: "/Users/a/my.app") == "-Users-a-my-app")
         let reader = SessionTranscriptReader(tailBytes: 4096)
         let s = ClaudeSession(pid: 1, sessionId: "abc", cwd: "/Users/a/my.app", status: "idle", configDir: dir.path, isAlive: true)
         let info = await reader.info(for: s)
-        #expect(info?.title == "Adicionar testes ao login")   // newest wins
-        #expect(info?.lastPrompt == "adicione testes")
+        #expect(info?.title == "Add tests to login")   // newest wins
+        #expect(info?.lastPrompt == "add tests")
     }
 
     @Test func sessionParsingReadsStatusSince() {
@@ -92,9 +92,9 @@ struct AgentTests {
     @Test func agentLinesFillTitle() {
         var e = SpeechEngine()
         var rng = SeededRNG(state: 42)
-        let l = e.speak(.agentIdle, priority: 62, account: "app", agent: "Refatorar login", now: t0, rng: &rng)
-        #expect(l?.text.contains("Refatorar login") == true)
-        let w = e.speak(.agentWaiting, priority: 70, minutes: 5, agent: "Refatorar login", now: t0.addingTimeInterval(20), rng: &rng)
+        let l = e.speak(.agentIdle, priority: 62, account: "app", agent: "Refactor login", now: t0, rng: &rng)
+        #expect(l?.text.contains("Refactor login") == true)
+        let w = e.speak(.agentWaiting, priority: 70, minutes: 5, agent: "Refactor login", now: t0.addingTimeInterval(20), rng: &rng)
         #expect(w?.text.contains("5") == true)
     }
 
@@ -112,7 +112,7 @@ struct EasterEggTests {
         #expect(EasterEgg.isLucas(["lucas"]))
         #expect(EasterEgg.isLucas([nil, "LÚCAS T."]))
         #expect(EasterEgg.isLucas(["Pedro", "Lucas"]))
-        #expect(!EasterEgg.isLucas(["José Alberto"]))
+        #expect(!EasterEgg.isLucas(["João Silva"]))
         #expect(!EasterEgg.isLucas(["Lucasfilm", nil]))
         #expect(!EasterEgg.isLucas([]))
     }

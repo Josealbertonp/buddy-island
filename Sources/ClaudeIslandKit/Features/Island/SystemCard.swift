@@ -22,9 +22,9 @@ struct SystemCard: View {
                         .monospacedDigit()
                 }
                 .font(.system(size: 9.5, weight: .medium))
-                .help("Memória residente das sessões do Claude Code em execução")
+                .help(L("Resident memory of running Claude Code sessions"))
             } else {
-                Text("Lendo sistema…").font(.system(size: 10)).foregroundStyle(Theme.tertiaryText)
+                Text(L("Reading system…")).font(.system(size: 10)).foregroundStyle(Theme.tertiaryText)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }

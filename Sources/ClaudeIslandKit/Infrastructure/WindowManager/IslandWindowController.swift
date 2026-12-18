@@ -61,7 +61,10 @@ final class IslandWindowController {
             Demo.isEnabled ? Array(repeating: getpid(), count: model?.activeSessions.count ?? 0)
                            : model?.activeSessions.map(\.pid) ?? []
         }
-        let root = IslandView(vm: vm, model: model, director: director, stats: stats, openDashboard: openDashboard)
+        let stats = self.stats   // capture the monitor, not the controller
+        let root = LanguageRoot(model: model) {
+            IslandView(vm: vm, model: model, director: director, stats: stats, openDashboard: openDashboard)
+        }
         let host = FirstMouseHostingView(rootView: root)
         host.frame = CGRect(origin: .zero, size: vm.geometry.panelSize)
         host.autoresizingMask = [.width, .height]

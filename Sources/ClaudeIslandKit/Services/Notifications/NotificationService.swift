@@ -45,7 +45,7 @@ enum LaunchAtLogin {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             return nil
         } catch {
-            return "Não foi possível alterar a inicialização automática: \(error.localizedDescription). Mova o app para /Applications e tente de novo."
+            return L("Could not change launch at login: %@. Move the app to /Applications and try again.", error.localizedDescription)
         }
     }
 }

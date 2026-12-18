@@ -103,11 +103,11 @@ struct DatabaseTests {
         var a = Account(name: "Max", email: "a@b.c", kind: .max, auth: .tokenFile, tokenFile: "/tmp/x.token", isPrimary: true)
         try await repo.save(a)
         try await repo.save(Account(name: "API", kind: .api, auth: .adminAPIKey))
-        a.name = "Max renomeada"
+        a.name = "Max renamed"
         try await repo.save(a)
         let all = try await repo.all()
         #expect(all.count == 2)
-        #expect(all.first?.name == "Max renomeada")   // order preserved on update
+        #expect(all.first?.name == "Max renamed")   // order preserved on update
         #expect(all.first?.tokenFile == "/tmp/x.token")
         try await repo.delete(a.id)
         #expect(try await repo.all().count == 1)
@@ -294,7 +294,7 @@ struct AppModelTests {
                              subscriptionProvider: FakeSubscriptionProvider(result: .success(usage)), discovery: FakeDiscovery())
         var alerts: [IslandAlert] = []
         model.onAlert = { alerts.append($0) }
-        let account = Account(name: "Teste", kind: .pro, auth: .claudeCodeOAuth)
+        let account = Account(name: "Test", kind: .pro, auth: .claudeCodeOAuth)
         await model.add(account)
         #expect(model.state(for: account).status == .connected)
         #expect(model.state(for: account).usage?.session?.utilization == 0.92)
@@ -314,7 +314,7 @@ struct AppModelTests {
                              subscriptionProvider: FakeSubscriptionProvider(result: .failure(.unauthorized)), discovery: FakeDiscovery())
         var alerts: [IslandAlert] = []
         model.onAlert = { alerts.append($0) }
-        let account = Account(name: "Teste", auth: .claudeCodeOAuth)
+        let account = Account(name: "Test", auth: .claudeCodeOAuth)
         await model.add(account)
         #expect(model.state(for: account).status == .authFailed)
         #expect(model.state(for: account).usage == nil)

@@ -1,116 +1,116 @@
 # Claude Island
 
-> Uma ilha nativa no notch do seu MacBook para acompanhar contas e agentes do Claude, com o Clawd morando lá dentro.
->
-> *A native macOS notch island for Claude usage limits and Claude Code agents. Portuguese-first; English summary below.*
+> A native island in your MacBook's notch for keeping an eye on Claude accounts and agents, with Clawd living inside.
 
 [![CI](https://github.com/Josealbertonp/claude-island/actions/workflows/ci.yml/badge.svg)](https://github.com/Josealbertonp/claude-island/actions/workflows/ci.yml)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black)
 ![Swift 6](https://img.shields.io/badge/Swift-6-orange)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Claude Island é um app **100% nativo** (Swift 6, SwiftUI, AppKit e SpriteKit, sem Electron) que transforma a região do notch numa ilha interativa:
+Claude Island is a **100% native** app (Swift 6, SwiftUI, AppKit and SpriteKit, no Electron) that turns the notch area into an interactive island:
 
-- **Limites de uso:** sessão de 5h e limite semanal de várias contas (Pro, Max, Team, Enterprise), com contagem regressiva para o reset.
-- **Agentes do Claude Code:** lista ao vivo com o título de cada conversa e há quanto tempo cada um está trabalhando ou esperando, alerta quando um agente termina, e atalhos para abrir ou encerrar a sessão.
-- **Clawd:** mascote em pixel art que reage ao consumo real. Trabalha no notebook, se preocupa, entra em pânico, dorme quando o limite acaba e acorda no reset, com mais de 150 falas em 3 personalidades.
-- **Sistema:** RAM, CPU e memória usada pelas sessões do Claude Code.
-- **Dashboard:** contas, sessões, histórico com gráficos, alertas e ajustes.
+- **Usage limits:** 5-hour session and weekly limit across multiple accounts (Pro, Max, Team, Enterprise), with a countdown to the reset.
+- **Claude Code agents:** a live list with each conversation's title and how long each one has been working or waiting, an alert when an agent finishes, and shortcuts to open or end the session.
+- **Clawd:** a pixel-art mascot that reacts to real usage. It works on its laptop, gets worried, panics, sleeps when the limit runs out and wakes up at the reset, with more than 150 lines across 3 personalities.
+- **System:** RAM, CPU and memory used by Claude Code sessions.
+- **Dashboard:** accounts, sessions, history with charts, alerts and settings.
 
-## Capturas de tela
+## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/island-compact.png" alt="Ilha compacta no notch: Clawd, agentes e uso da sessão" width="720"><br>
-  <em>Modo compacto: o Clawd, uma bolinha por agente (laranja = trabalhando, verde = esperando) e o uso da sessão.</em>
+  <img src="docs/screenshots/island-compact.png" alt="Compact island in the notch: Clawd, agents and session usage" width="720"><br>
+  <em>Compact mode: Clawd, one dot per agent (orange = working, green = waiting) and session usage.</em>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/island-expanded.png" alt="Ilha expandida com contas, agentes e sistema" width="720"><br>
-  <em>Ilha expandida: limites de cada conta, agentes ao vivo, RAM e CPU.</em>
+  <img src="docs/screenshots/island-expanded.png" alt="Expanded island with accounts, agents and system" width="720"><br>
+  <em>Expanded island: limits for each account, live agents, RAM and CPU.</em>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/island-agent-done.png" alt="Alerta de agente que terminou" width="720"><br>
-  <em>O Clawd avisa quando um agente termina e fica esperando você.</em>
+  <img src="docs/screenshots/island-agent-done.png" alt="Alert for an agent that finished" width="720"><br>
+  <em>Clawd lets you know when an agent finishes and is waiting for you.</em>
 </p>
 
-| Dashboard | Sessões |
+| Dashboard | Sessions |
 |---|---|
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Sessões](docs/screenshots/sessions.png) |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Sessions](docs/screenshots/sessions.png) |
 
-<sub>Capturas geradas com dados fictícios: `ClaudeIsland --demo --snapshot <pasta>`.</sub>
+<sub>Screenshots generated with fictional data: `ClaudeIsland --demo --snapshot <folder>`.</sub>
 
 ## Download
 
-Baixe a versão mais recente em **[Releases](https://github.com/Josealbertonp/claude-island/releases/latest)**: descompacte o `.zip` e arraste o **Claude Island.app** para **Aplicativos**.
+Get the latest version from **[Releases](https://github.com/Josealbertonp/claude-island/releases/latest)**: unzip the `.zip` and drag **Claude Island.app** to **Applications**.
 
-> O app ainda não é notarizado pela Apple, então o macOS bloqueia a primeira abertura. Para liberar, rode
+> The app is not notarized by Apple yet, so macOS blocks the first launch. To allow it, run
 > `xattr -dr com.apple.quarantine "/Applications/Claude Island.app"`
-> ou abra **Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim**.
+> or open **System Settings → Privacy & Security → Open Anyway**.
 
-Requer Apple Silicon (todos os MacBooks com notch são Apple Silicon).
+Requires Apple Silicon (every MacBook with a notch is Apple Silicon).
 
-## Requisitos
+## Languages
 
-- macOS 14 Sonoma ou mais recente (pensado para MacBooks com notch, mas também funciona em telas sem notch)
-- Swift 6 (as Command Line Tools bastam; Xcode é opcional)
-- Claude Code instalado e logado, para monitorar assinaturas e agentes
+The interface is available in **English** and **Brazilian Portuguese** — including Clawd's lines. Pick it in **Settings → Language** (*System* follows the language macOS uses for the app, which you can also set per app in **System Settings → General → Language & Region**). Switching is instant, no restart needed.
 
-## Compilar a partir do código
+<p align="center"><img src="docs/screenshots/island-expanded-pt.png" alt="Island in Portuguese" width="520"></p>
+
+Want to add a language? See [CONTRIBUTING.md](CONTRIBUTING.md#localization).
+
+## Requirements
+
+- macOS 14 Sonoma or later (designed for MacBooks with a notch, but also works on displays without one)
+- Swift 6 (the Command Line Tools are enough; Xcode is optional)
+- Claude Code installed and logged in, to monitor subscriptions and agents
+
+## Build from source
 
 ```bash
 git clone https://github.com/Josealbertonp/claude-island.git
 cd claude-island
-swift test                       # roda a suíte de testes
-Scripts/build_app.sh release     # gera build/Claude Island.app
+swift test                       # runs the test suite
+Scripts/build_app.sh release     # produces build/Claude Island.app
 open "build/Claude Island.app"
 ```
 
-O app é assinado localmente (ad-hoc). Para usar em outros Macs, assine com uma identidade Developer ID e faça a notarização.
+The app is signed locally (ad-hoc). To use it on other Macs, sign it with a Developer ID identity and notarize it.
 
-### Ícone e arte do Clawd
+### Icon and Clawd artwork
 
-- `Resources/AppIcon.png` (1024×1024), se existir, vira o ícone do app. Sem ele, um ícone é gerado no build.
-- PNGs em `Resources/Clawd/<Estado>/` (por exemplo `Idle/`, `Walking/`) substituem os sprites desenhados em código.
+- `Resources/AppIcon.png` (1024×1024), if present, becomes the app icon. Without it, an icon is generated during the build.
+- PNGs in `Resources/Clawd/<State>/` (for example `Idle/`, `Walking/`) replace the sprites drawn in code.
 
-## Como funciona
+## How it works
 
-| Dado | Fonte | Observação |
+| Data | Source | Notes |
 |---|---|---|
-| Uso da assinatura (5h / 7d) | `GET api.anthropic.com/api/oauth/usage` com o login do Claude Code | **Não documentado.** É o mesmo endpoint da tela `/usage` do Claude Code e pode mudar |
-| Plano B / contas `.token` | Headers `anthropic-ratelimit-unified-*` de uma chamada mínima ao Haiku | **Não documentado.** Consome uma fração mínima da cota |
-| Uso da API (tokens e custo) | [Usage & Cost Analytics API](https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api) | Oficial; exige Admin API key |
-| Agentes | `~/.claude/sessions/*.json` + título `ai-title` do histórico | Somente leitura |
+| Subscription usage (5h / 7d) | `GET api.anthropic.com/api/oauth/usage` with the Claude Code login | **Undocumented.** It's the same endpoint as Claude Code's `/usage` screen and may change |
+| Fallback / `.token` accounts | `anthropic-ratelimit-unified-*` headers from a minimal Haiku call | **Undocumented.** Consumes a tiny fraction of the quota |
+| API usage (tokens and cost) | [Usage & Cost Analytics API](https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api) | Official; requires an Admin API key |
+| Agents | `~/.claude/sessions/*.json` + `ai-title` from the history | Read-only |
 
-Quando não há dado, o app mostra "indisponível". Nada é simulado, e horários de reset nunca são inventados. Detalhes de arquitetura, decisões e roadmap estão em [DEVELOPMENT.md](DEVELOPMENT.md).
+When there's no data, the app shows "unavailable". Nothing is simulated, and reset times are never made up. Architecture details, decisions and the roadmap are in [DEVELOPMENT.md](DEVELOPMENT.md).
 
-### Permissões opcionais
+### Optional permissions
 
-| Permissão | Para quê |
+| Permission | What for |
 |---|---|
-| Notificações | Alertas nativos do macOS |
-| Automação (Terminal/iTerm) | Selecionar a aba exata ao clicar em "Abrir" numa sessão |
-| Acessibilidade | Selecionar a aba em terminais sem AppleScript (Warp, Ghostty…) |
+| Notifications | Native macOS alerts |
+| Automation (Terminal/iTerm) | Select the exact tab when you click "Open" on a session |
+| Accessibility | Select the tab in terminals without AppleScript (Warp, Ghostty…) |
 
-## Privacidade e segurança
+## Privacy & security
 
-- **Leitura apenas:** nenhum arquivo do Claude Code é alterado.
-- **Tokens:** são lidos do Keychain somente no momento da consulta. Não são copiados, salvos nem registrados em log, e nunca são renovados pelo app.
-- **Admin API keys:** ficam no Keychain do macOS.
-- **Dados locais:** todo o histórico fica num SQLite local em `~/Library/Application Support/ClaudeIsland/`. Não há telemetria.
+- **Read-only:** no Claude Code file is modified.
+- **Tokens:** read from the Keychain only at query time. They are not copied, stored or logged, and are never refreshed by the app.
+- **Admin API keys:** stored in the macOS Keychain.
+- **Local data:** all history lives in a local SQLite database in `~/Library/Application Support/ClaudeIsland/`. There is no telemetry.
 
-Para reportar uma vulnerabilidade, veja [SECURITY.md](SECURITY.md).
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
-## Contribuindo
+## Contributing
 
-Contribuições são bem-vindas. Leia o [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Aviso
+## Disclaimer
 
-Claude Island é um projeto **independente e não oficial**. Não é afiliado, endossado nem patrocinado pela Anthropic. "Claude", "Claude Code" e o personagem Clawd são marcas da Anthropic, PBC, usadas aqui apenas para identificar os serviços com os quais o app se integra. O app usa endpoints não documentados que podem mudar ou deixar de funcionar a qualquer momento.
-
----
-
-### English summary
-
-Claude Island is a native macOS app (Swift 6, SwiftUI, AppKit, SpriteKit) that turns the MacBook notch into an interactive island. It shows Claude subscription limits (5-hour session and weekly) across multiple accounts, live Claude Code agents with idle alerts and open/stop actions, and Clawd, an animated pixel mascot that reacts to real usage. It is read-only toward Claude Code files, never logs or refreshes tokens, and has no telemetry. Build it with `Scripts/build_app.sh release`. It is an unofficial, community project and is not affiliated with Anthropic. Licensed under MIT.
+Claude Island is an **independent, unofficial** project. It is not affiliated with, endorsed or sponsored by Anthropic. "Claude", "Claude Code" and the Clawd character are trademarks of Anthropic, PBC, used here only to identify the services the app integrates with. The app uses undocumented endpoints that may change or stop working at any time.

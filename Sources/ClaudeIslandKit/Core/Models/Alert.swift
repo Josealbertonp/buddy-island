@@ -29,19 +29,19 @@ public enum AlertKind: String, Codable, CaseIterable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .usage80: "80% de consumo"
-        case .usage90: "90% de consumo"
-        case .remaining20: "20% restante"
-        case .reset30min: "30 min para o reset"
-        case .reset5min: "5 min para o reset"
-        case .lowUsageResetSoon: "Pouco uso e reset próximo"
-        case .limitReached: "Limite atingido"
-        case .resetCompleted: "Reset concluído"
-        case .weeklyNear: "Limite semanal próximo"
-        case .disconnected: "Conta desconectada"
-        case .authFailed: "Falha de autenticação"
-        case .agentIdle: "Agente terminou (ficou ocioso)"
-        case .agentWaiting: "Agente esperando há um tempo"
+        case .usage80: L("80% used")
+        case .usage90: L("90% used")
+        case .remaining20: L("20% left")
+        case .reset30min: L("30 min to reset")
+        case .reset5min: L("5 min to reset")
+        case .lowUsageResetSoon: L("Low usage, reset soon")
+        case .limitReached: L("Limit reached")
+        case .resetCompleted: L("Limit reset")
+        case .weeklyNear: L("Weekly limit close")
+        case .disconnected: L("Account disconnected")
+        case .authFailed: L("Authentication failed")
+        case .agentIdle: L("Agent finished (idle)")
+        case .agentWaiting: L("Agent waiting a while")
         }
     }
 

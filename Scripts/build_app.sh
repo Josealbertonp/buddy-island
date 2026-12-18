@@ -19,6 +19,13 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/ClaudeIsland"
 
+# Declare the supported languages (strings live in code; see Core/Localization). The empty .lproj
+# folders let macOS pick the app language and offer it under System Settings → Language & Region.
+for lang in en pt-BR; do
+  mkdir -p "$APP/Contents/Resources/$lang.lproj"
+  echo '/* Claude Island */' > "$APP/Contents/Resources/$lang.lproj/InfoPlist.strings"
+done
+
 # Optional authorized Clawd artwork (PNG frames per state) — overrides the built-in pixel art.
 if find Resources/Clawd -name '*.png' | grep -q .; then cp -R Resources/Clawd "$APP/Contents/Resources/"; fi
 
@@ -48,6 +55,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIdentifier</key><string>dev.claudeisland.app</string>
   <key>CFBundleExecutable</key><string>ClaudeIsland</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleLocalizations</key><array><string>en</string><string>pt-BR</string></array>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
   <key>CFBundleVersion</key><string>${BUILD_NUMBER}</string>
@@ -56,12 +65,26 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
-  <key>NSAppleEventsUsageDescription</key><string>Claude Island seleciona a aba do Terminal ou do iTerm onde sua sessão do Claude Code está rodando.</string>
+  <key>NSAppleEventsUsageDescription</key><string>Claude Island selects the Terminal or iTerm tab where your Claude Code session is running.</string>
 </dict>
 </plist>
 PLIST
 
 # Ad-hoc signature (local use). Replace "-" with a Developer ID identity for distribution.
-codesign --force --deep --sign - --options runtime --entitlements Resources/ClaudeIsland.entitlements "$APP"
+# Signing: ad-hoc by default (local use). Set SIGN_IDENTITY="Developer ID Application: Name (TEAMID)"
+# to produce a build that can be notarized (hardened runtime + secure timestamp).
+# Local builds use the stable "Claude Island Local" identity when it exists
+# (see Scripts/setup_local_signing.sh) so macOS keeps Accessibility/Automation permissions.
+if [[ -z "${SIGN_IDENTITY:-}" ]] && security find-certificate -c "Claude Island Local" "$HOME/Library/Keychains/login.keychain-db" >/dev/null 2>&1; then
+  SIGN_IDENTITY="Claude Island Local"
+fi
+SIGN_IDENTITY="${SIGN_IDENTITY:--}"
+if [[ "$SIGN_IDENTITY" == "-" || "$SIGN_IDENTITY" == "Claude Island Local" ]]; then
+  # Ad-hoc or local identity: no secure timestamp (requires an Apple-issued certificate).
+  codesign --force --deep --sign "$SIGN_IDENTITY" --options runtime --entitlements Resources/ClaudeIsland.entitlements "$APP"
+else
+  codesign --force --deep --sign "$SIGN_IDENTITY" --options runtime --timestamp \
+    --entitlements Resources/ClaudeIsland.entitlements "$APP"
+fi
 codesign --verify --deep --strict "$APP"
 echo "✔ Built $APP ($CONFIG, $VERSION build $BUILD_NUMBER)"

@@ -16,7 +16,7 @@ public enum PeekAction: Equatable, Sendable {
     case openAccessibilitySettings
 
     public var label: String {
-        switch self { case .openAccessibilitySettings: "Permitir" }
+        switch self { case .openAccessibilitySettings: L("Allow") }
     }
 }
 

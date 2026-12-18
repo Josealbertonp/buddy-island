@@ -1,23 +1,23 @@
 ---
 name: Bug
-about: Algo não está funcionando como deveria
+about: Something isn't working as it should
 labels: bug
 ---
 
-**O que aconteceu**
+**What happened**
 
-**O que você esperava**
+**What you expected**
 
-**Como reproduzir**
+**How to reproduce**
 1.
 2.
 
-**Ambiente**
+**Environment**
 - macOS:
-- MacBook com notch? (sim/não), monitores externos:
-- Versão do Claude Island / commit:
-- Terminal usado pelo Claude Code (Warp, Terminal, iTerm…):
+- MacBook with a notch? (yes/no), external displays:
+- Claude Island version / commit:
+- Terminal used by Claude Code (Warp, Terminal, iTerm…):
 
 **Logs**
-Trechos de `~/Library/Logs/ClaudeIsland/island.log`, se forem relevantes.
-⚠️ Revise antes de colar: **nunca** inclua tokens, API keys ou e-mails.
+Excerpts from `~/Library/Logs/ClaudeIsland/island.log`, if relevant.
+⚠️ Review before pasting: **never** include tokens, API keys or emails.
