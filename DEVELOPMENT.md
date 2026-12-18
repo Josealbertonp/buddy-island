@@ -116,7 +116,7 @@ Rules: subscription and API never mix; no data → “unavailable”; nothing is
 
 ## Open source
 
-- MIT license (`LICENSE`), `README.md` with a non-affiliation disclaimer regarding Anthropic, `CONTRIBUTING.md`, `SECURITY.md` (private reporting via GitHub Security Advisories), issue/PR templates and CI on GitHub Actions (`macos-15`: build, tests and the `.app` as an artifact). `Release` workflow: `v*` tag → tests → `.app` → `.zip` + SHA256 on GitHub Releases (arm64; ad-hoc signed app, not notarized — `xattr` instructions in the notes). `--demo` mode (fictional data, in-memory database) generates the screenshots in `docs/screenshots/`.
+- MIT license (`LICENSE`), `README.md` with a non-affiliation disclaimer regarding Anthropic, `CONTRIBUTING.md`, `SECURITY.md` (private reporting via GitHub Security Advisories), issue/PR templates and CI on GitHub Actions (`macos-15`: build, tests and the `.app` as an artifact). `Release` workflow: `v*` tag → tests → `.app` → `.zip` + SHA256 on GitHub Releases (arm64; ad-hoc signed app, not notarized — `xattr` instructions in the notes). `--demo` mode (fictional data, in-memory database) generates the screenshots in `docs/screenshots/en/` (English) and `docs/screenshots/pt/`.
 
 ## Easter egg 🥚
 

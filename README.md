@@ -18,23 +18,23 @@ Claude Island is a **100% native** app (Swift 6, SwiftUI, AppKit and SpriteKit, 
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/island-compact.png" alt="Compact island in the notch: Clawd, agents and session usage" width="720"><br>
+  <img src="docs/screenshots/en/island-compact.png" alt="Compact island in the notch: Clawd, agents and session usage" width="720"><br>
   <em>Compact mode: Clawd, one dot per agent (orange = working, green = waiting) and session usage.</em>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/island-expanded.png" alt="Expanded island with accounts, agents and system" width="720"><br>
+  <img src="docs/screenshots/en/island-expanded.png" alt="Expanded island with accounts, agents and system" width="720"><br>
   <em>Expanded island: limits for each account, live agents, RAM and CPU.</em>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/island-agent-done.png" alt="Alert for an agent that finished" width="720"><br>
+  <img src="docs/screenshots/en/island-agent-done.png" alt="Alert for an agent that finished" width="720"><br>
   <em>Clawd lets you know when an agent finishes and is waiting for you.</em>
 </p>
 
 | Dashboard | Sessions |
 |---|---|
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Sessions](docs/screenshots/sessions.png) |
+| ![Dashboard](docs/screenshots/en/dashboard.png) | ![Sessions](docs/screenshots/en/sessions.png) |
 
 <sub>Screenshots generated with fictional data: `ClaudeIsland --demo --snapshot <folder>`.</sub>
 
@@ -52,7 +52,7 @@ Requires Apple Silicon (every MacBook with a notch is Apple Silicon).
 
 The interface is available in **English** and **Brazilian Portuguese** — including Clawd's lines. Pick it in **Settings → Language** (*System* follows the language macOS uses for the app, which you can also set per app in **System Settings → General → Language & Region**). Switching is instant, no restart needed.
 
-<p align="center"><img src="docs/screenshots/island-expanded-pt.png" alt="Island in Portuguese" width="520"></p>
+<p align="center"><img src="docs/screenshots/pt/island-expanded.png" alt="Island in Portuguese" width="520"></p>
 
 Want to add a language? See [CONTRIBUTING.md](CONTRIBUTING.md#localization).
 
