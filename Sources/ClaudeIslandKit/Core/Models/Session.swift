@@ -23,15 +23,17 @@ public struct ClaudeSession: Identifiable, Hashable, Sendable {
     /// Account this config dir maps to, when known.
     public var accountId: UUID?
     public var isAlive: Bool
+    /// Which AI tool runs this agent.
+    public var tool: AITool
 
     public init(pid: Int32, sessionId: String? = nil, name: String? = nil, cwd: String? = nil, status: String? = nil,
                 kind: String? = nil, entrypoint: String? = nil, version: String? = nil, startedAt: Date? = nil,
                 updatedAt: Date? = nil, statusSince: Date? = nil, title: String? = nil, lastPrompt: String? = nil,
-                configDir: String, accountId: UUID? = nil, isAlive: Bool) {
+                configDir: String, accountId: UUID? = nil, isAlive: Bool, tool: AITool = .claude) {
         self.pid = pid; self.sessionId = sessionId; self.name = name; self.cwd = cwd; self.status = status
         self.kind = kind; self.entrypoint = entrypoint; self.version = version; self.startedAt = startedAt
         self.updatedAt = updatedAt; self.statusSince = statusSince; self.title = title; self.lastPrompt = lastPrompt
-        self.configDir = configDir; self.accountId = accountId; self.isAlive = isAlive
+        self.configDir = configDir; self.accountId = accountId; self.isAlive = isAlive; self.tool = tool
     }
 
     public var displayStatus: String {

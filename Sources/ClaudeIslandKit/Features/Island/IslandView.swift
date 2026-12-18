@@ -139,7 +139,7 @@ struct IslandView: View {
 
     // MARK: Compact
 
-    private var primary: Account? { model.primaryAccount }
+    private var primary: Account? { model.displayAccount }
     private var primaryState: AccountState? { primary.map { model.state(for: $0) } }
 
     /// Clawd's room in the left wing; the rest holds the agent dots.
@@ -252,11 +252,11 @@ struct IslandView: View {
 
     private var clawdCaption: String {
         switch director.state {
-        case .sleeping: L("Clawd is sleeping 💤")
-        case .working: L("Clawd is working")
-        case .panic: L("Clawd is panicking!")
-        case .worried: L("Clawd is worried")
-        case .happy: L("Clawd is happy")
+        case .sleeping: L("%@ is sleeping 💤", director.tool.mascotName)
+        case .working: L("%@ is working", director.tool.mascotName)
+        case .panic: L("%@ is panicking!", director.tool.mascotName)
+        case .worried: L("%@ is worried", director.tool.mascotName)
+        case .happy: L("%@ is happy", director.tool.mascotName)
         default: model.activeSessions.isEmpty ? L("No active sessions")
             : model.activeSessions.count == 1 ? L("1 Claude Code session") : L("%@ Claude Code sessions", "\(model.activeSessions.count)")
         }
@@ -385,6 +385,7 @@ struct IslandAccountRow: View {
             HStack(spacing: 6) {
                 LevelDot(color: Theme.color(state.status), size: 5)
                 Text(account.name).font(.system(size: 11.5, weight: .semibold)).lineLimit(1)
+                if account.aiTool != .claude { ToolBadge(tool: account.aiTool) }
                 if account.isPrimary { Image(systemName: "star.fill").font(.system(size: 8)).foregroundStyle(Theme.clawd) }
                 Pill(text: account.kind.displayName.replacingOccurrences(of: "Claude ", with: ""))
                 Spacer(minLength: 4)

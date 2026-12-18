@@ -37,6 +37,8 @@ public struct MascotSettings: Codable, Hashable, Sendable {
     public var frequency: SpeechFrequency = .normal
     public var personality: PersonalityStyle = .animado
     public var showBubbleInCompact: Bool = true
+    /// Which mascot lives in the island (nil = automatic: follows the AI in use).
+    public var character: MascotCharacter?
     public init() {}
 }
 
@@ -69,6 +71,8 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var updateFirstSeenVersion: String?
     public var updateFirstSeenAt: Date?
     public var updateLastReminderAt: Date?
+    /// Tools whose account was auto-created once (so a removed account isn't re-added).
+    public var autoImportedTools: Set<AITool> = []
     public var mascot: MascotSettings = .init()
 
     public init() {}
@@ -97,6 +101,7 @@ public struct AppSettings: Codable, Hashable, Sendable {
         updateFirstSeenVersion = try? c.decode(String.self, forKey: .updateFirstSeenVersion)
         updateFirstSeenAt = try? c.decode(Date.self, forKey: .updateFirstSeenAt)
         updateLastReminderAt = try? c.decode(Date.self, forKey: .updateLastReminderAt)
+        autoImportedTools = (try? c.decode(Set<AITool>.self, forKey: .autoImportedTools)) ?? d.autoImportedTools
         mascot = (try? c.decode(MascotSettings.self, forKey: .mascot)) ?? d.mascot
     }
 }

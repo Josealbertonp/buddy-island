@@ -10,6 +10,8 @@ public final class ClawdDirector {
     public private(set) var state: ClawdState = .idle
     public private(set) var bubble: SpeechLine?
     public private(set) var mood: ClawdMood = .unknown
+    /// Which AI's mascot is on stage.
+    public private(set) var tool: AITool = .claude
 
     @ObservationIgnored let scene = ClawdScene(size: CGSize(width: 80, height: 30))
     @ObservationIgnored private var machine = ClawdStateMachine()
@@ -40,6 +42,14 @@ public final class ClawdDirector {
         machine.allowWalking = settings.walks
         machine.allowJumping = settings.jumps
         scene.isPaused = !settings.enabled
+    }
+
+    /// Switches the mascot (Clawd, Codi, Gemi, Cursy) with a pop-in animation.
+    public func setTool(_ t: AITool) {
+        guard t != tool else { return }
+        tool = t
+        scene.setTool(t)
+        DiagLog.write("mascot → \(t.mascotName)")
     }
 
     /// Feed real usage state.

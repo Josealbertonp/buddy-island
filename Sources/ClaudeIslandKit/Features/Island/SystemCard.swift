@@ -15,14 +15,14 @@ struct SystemCard: View {
                        fraction: s.cpuUsage ?? 0)
                 HStack(spacing: 5) {
                     Circle().fill(Theme.clawd).frame(width: 6, height: 6)
-                    Text("Claude Code").foregroundStyle(Theme.secondaryText)
+                    Text(L("AI agents")).foregroundStyle(Theme.secondaryText)
                     Spacer(minLength: 2)
                     Text(s.claudeProcesses == 0 ? "—" : "\(SystemStats.format(bytes: s.claudeMemory)) · \(s.claudeProcesses)")
                         .foregroundStyle(.white.opacity(0.85))
                         .monospacedDigit()
                 }
                 .font(.system(size: 9.5, weight: .medium))
-                .help(L("Resident memory of running Claude Code sessions"))
+                .help(L("Resident memory of running AI agent sessions"))
             } else {
                 Text(L("Reading system…")).font(.system(size: 10)).foregroundStyle(Theme.tertiaryText)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

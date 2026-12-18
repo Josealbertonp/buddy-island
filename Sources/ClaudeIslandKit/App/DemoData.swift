@@ -44,6 +44,12 @@ enum Demo {
                 ClaudeSession(pid: 90003, sessionId: "demo-3", cwd: "/Users/dev/docs", status: "busy",
                               statusSince: start.addingTimeInterval(-65), title: t("Document API endpoints", "Documentar endpoints da API"),
                               configDir: "/demo/work", isAlive: true),
+                ClaudeSession(pid: 90004, sessionId: "demo-4", cwd: "/Users/dev/mobile-app", status: "busy",
+                              statusSince: start.addingTimeInterval(-41), title: t("Migrate push notifications", "Migrar notificações push"),
+                              configDir: "process:codex", isAlive: true, tool: .codex),
+                ClaudeSession(pid: 90005, sessionId: "demo-5", cwd: "/Users/dev/data-pipeline", status: "idle",
+                              statusSince: start.addingTimeInterval(-540), title: t("Summarize the ETL logs", "Resumir os logs do ETL"),
+                              configDir: "process:gemini", isAlive: true, tool: .gemini),
             ]
         }
     }

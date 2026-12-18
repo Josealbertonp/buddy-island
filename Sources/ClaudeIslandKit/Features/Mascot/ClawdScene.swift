@@ -9,6 +9,8 @@ final class ClawdScene: SKScene {
     private let laptop = SKSpriteNode()
     private let mark = SKLabelNode(fontNamed: NSFont.systemFont(ofSize: 12, weight: .heavy).fontName)
     private(set) var current: ClawdState = .idle
+    /// Which AI's mascot is shown (Clawd, Codi, Gemi, Cursy).
+    private(set) var tool: AITool = .claude
     private var zzzTimerKey = "zzz"
     /// Pixel size of one sprite cell, derived from the stage height.
     private var cell: CGFloat = 2.5
@@ -60,6 +62,17 @@ final class ClawdScene: SKScene {
 
     // MARK: State presentation
 
+    /// Swaps the mascot with a little pop-in (scale + fade) and keeps the current animation.
+    func setTool(_ newTool: AITool) {
+        guard newTool != tool else { return }
+        tool = newTool
+        // Re-apply first (apply() clears running actions), then pop the new mascot in.
+        apply(current, force: true)
+        clawd.xScale = 0.2
+        clawd.alpha = 0.3
+        clawd.run(.group([.scaleX(to: 1, duration: 0.22), .fadeAlpha(to: 1, duration: 0.22)]), withKey: "poof")
+    }
+
     func apply(_ state: ClawdState, force: Bool = false) {
         guard force || state != current else { return }
         current = state
@@ -72,12 +85,12 @@ final class ClawdScene: SKScene {
         laptop.isHidden = true
         mark.isHidden = true
 
-        let frames = ClawdSprites.frames(for: state)
+        let frames = ClawdSprites.frames(for: state, tool: tool)
         clawd.texture = frames.first
 
         switch state {
         case .idle:
-            let blink = ClawdSprites.texture(ClawdSprites.blink)
+            let blink = ClawdSprites.texture(ClawdSprites.blink, tool: tool)
             let base = frames.first!
             let blinkCycle = SKAction.sequence([
                 .setTexture(base), .wait(forDuration: 2.4, withRange: 2.0),
@@ -98,7 +111,7 @@ final class ClawdScene: SKScene {
                 .wait(forDuration: 0.15),
             ])
             jump.timingMode = .easeInEaseOut
-            clawd.run(.sequence([.repeat(jump, count: 2), .setTexture(ClawdSprites.texture(ClawdSprites.idle))]))
+            clawd.run(.sequence([.repeat(jump, count: 2), .setTexture(ClawdSprites.texture(ClawdSprites.idle, tool: tool))]))
 
         case .working:
             laptop.isHidden = false

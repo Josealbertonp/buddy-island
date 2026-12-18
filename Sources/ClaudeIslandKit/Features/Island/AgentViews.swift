@@ -102,9 +102,12 @@ struct AgentRow: View {
                 .frame(width: 13, height: 13)
 
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(session.displayTitle)
-                        .font(.system(size: 11, weight: .semibold))
-                        .lineLimit(1).truncationMode(.tail)
+                    HStack(spacing: 5) {
+                        Text(session.displayTitle)
+                            .font(.system(size: 11, weight: .semibold))
+                            .lineLimit(1).truncationMode(.tail)
+                        ToolBadge(tool: session.tool)
+                    }
                     Text("\(session.projectName) · \(session.isWorking ? L("working") : L("waiting for you"))")
                         .font(.system(size: 9.5))
                         .foregroundStyle(Theme.tertiaryText)
@@ -205,5 +208,20 @@ struct AgentTextButton: View {
                 .background(tint.opacity(0.85), in: Capsule())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Small coloured capsule naming the AI tool (Claude, Codex, Gemini, Cursor).
+struct ToolBadge: View {
+    var tool: AITool
+    var body: some View {
+        let c = tool.accentRGB
+        let color = Color(red: c.0, green: c.1, blue: c.2)
+        Text(tool.shortName)
+            .font(.system(size: 8.5, weight: .bold))
+            .foregroundStyle(color)
+            .padding(.horizontal, 5).padding(.vertical, 1)
+            .background(color.opacity(0.16), in: Capsule())
+            .fixedSize()
     }
 }

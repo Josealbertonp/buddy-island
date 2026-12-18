@@ -2,6 +2,8 @@
 extension L10n {
     static let ptCore: [String: String] = [
         "Needs your input": "Precisa de você",
+        "Local session files": "Arquivos de sessão locais",
+        "No Codex rate-limit data yet — use Codex once with your ChatGPT plan.": "Ainda sem dados de limite do Codex — use o Codex uma vez com seu plano do ChatGPT.",
         "Couldn't check for updates.": "Não foi possível verificar atualizações.",
         "Update failed. Opening the release page…": "A atualização falhou. Abrindo a página da versão…",
         // AlertKind.displayName

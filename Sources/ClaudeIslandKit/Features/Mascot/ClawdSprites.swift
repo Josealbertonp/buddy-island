@@ -143,12 +143,62 @@ enum ClawdSprites {
 
     // MARK: Rendering
 
+    // MARK: Other AI mascots
+    //
+    // Codi (Codex), Gemi (Gemini) and Cursy (Cursor) share Clawd's skeleton, so they get every
+    // animation for free; each one only swaps the palette and adds a small head accessory.
+
+    /// Palette overrides per tool (body `o`, shade `d`, eyes `e`, blush `p`, accessory `a`/`y`).
+    static func palette(for tool: AITool) -> [Character: (CGFloat, CGFloat, CGFloat, CGFloat)] {
+        var p = palette
+        switch tool {
+        case .claude:
+            break
+        case .codex:   // graphite terminal-bot with glowing mint eyes and an antenna
+            // Slate (not graphite) so it stays visible on the black island.
+            p["o"] = (0.47, 0.51, 0.58, 1); p["d"] = (0.33, 0.36, 0.42, 1)
+            p["e"] = (0.25, 0.95, 0.65, 1); p["p"] = (0.55, 0.60, 0.68, 1)
+            p["a"] = (0.25, 0.95, 0.65, 1)
+        case .gemini:  // blue-violet creature with a little golden star
+            p["o"] = (0.36, 0.52, 0.98, 1); p["d"] = (0.55, 0.38, 0.93, 1)
+            p["e"] = (0.06, 0.08, 0.22, 1); p["p"] = (0.95, 0.70, 0.95, 1)
+            p["a"] = (1.0, 0.83, 0.30, 1)
+        case .cursor:  // pale creature with a blinking text caret on its head
+            p["o"] = (0.88, 0.89, 0.92, 1); p["d"] = (0.62, 0.63, 0.68, 1)
+            p["e"] = (0.10, 0.10, 0.12, 1); p["p"] = (0.95, 0.65, 0.65, 1)
+            p["a"] = (0.10, 0.10, 0.12, 1)
+        }
+        return p
+    }
+
+    /// Adds the tool's head accessory into empty cells of the top row(s).
+    static func accessorize(_ grid: [String], for tool: AITool) -> [String] {
+        guard tool != .claude, grid.count > 1 else { return grid }
+        var rows = grid.map { Array($0) }
+        func put(_ r: Int, _ c: Int) {
+            guard r >= 0, r < rows.count, c >= 0, c < rows[r].count, rows[r][c] == "." else { return }
+            rows[r][c] = "a"
+        }
+        // Find the first row that has body pixels; the accessory sits right above it.
+        guard let top = rows.firstIndex(where: { $0.contains("o") }), top > 0 else { return grid }
+        let center = (rows[top].firstIndex(of: "o")! + rows[top].lastIndex(of: "o")!) / 2
+        switch tool {
+        case .codex: put(top - 1, center)                          // antenna
+        case .gemini: put(top - 1, center - 2); put(top - 1, center + 3) // twin stars
+        case .cursor: put(top - 1, center + 1)                      // caret
+        case .claude: break
+        }
+        return rows.map { String($0) }
+    }
+
     @MainActor private static var cache: [String: SKTexture] = [:]
 
     @MainActor
-    static func texture(_ grid: [String]) -> SKTexture {
-        let key = grid.joined(separator: "|")
+    static func texture(_ grid: [String], tool: AITool = .claude) -> SKTexture {
+        let grid = accessorize(grid, for: tool)
+        let key = tool.rawValue + ":" + grid.joined(separator: "|")
         if let t = cache[key] { return t }
+        let palette = palette(for: tool)
         let h = grid.count, w = grid.map(\.count).max() ?? 0
         let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
                             space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
@@ -167,8 +217,8 @@ enum ClawdSprites {
 
     /// Frames for a state, preferring installed artwork when present.
     @MainActor
-    static func frames(for state: ClawdState) -> [SKTexture] {
-        if let custom = customFrames(folder: folderName(state)), !custom.isEmpty { return custom }
+    static func frames(for state: ClawdState, tool: AITool = .claude) -> [SKTexture] {
+        if tool == .claude, let custom = customFrames(folder: folderName(state)), !custom.isEmpty { return custom }
         let grids: [[String]]
         switch state {
         case .idle: grids = [idle]
@@ -183,7 +233,7 @@ enum ClawdSprites {
         case .wakingUp: grids = [sleepA, tired, stretch, idle]
         case .talking: grids = [idle, talkB]
         }
-        return grids.map(texture)
+        return grids.map { texture($0, tool: tool) }
     }
 
     static func folderName(_ s: ClawdState) -> String {

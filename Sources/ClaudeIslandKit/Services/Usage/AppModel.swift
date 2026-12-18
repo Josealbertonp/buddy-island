@@ -56,11 +56,16 @@ public final class AppModel {
     @ObservationIgnored private var sessionTask: Task<Void, Never>?
     @ObservationIgnored private var agentTracker = AgentActivityTracker()
     @ObservationIgnored private let transcripts = SessionTranscriptReader()
+    /// Finds Codex / Gemini CLI / Cursor agents by process (nil in demo/tests).
+    @ObservationIgnored private let agentScanner: AgentProcessScanner?
+    @ObservationIgnored private let otherAgents = OtherAgentsEnricher()
 
     public init(database: Database, keychain: KeychainStore = .init(),
                 subscriptionProvider: SubscriptionUsageProviding = RoutingSubscriptionProvider(),
                 apiProvider: APIUsageProviding? = nil,
-                discovery: AccountDiscoveryProviding = ClaudeAccountDiscoveryProvider()) {
+                discovery: AccountDiscoveryProviding = ClaudeAccountDiscoveryProvider(),
+                agentScanner: AgentProcessScanner? = AgentProcessScanner()) {
+        self.agentScanner = agentScanner
         self.keychain = keychain
         self.subscriptionProvider = subscriptionProvider
         self.apiProvider = apiProvider ?? ClaudeAPIProvider(keychain: keychain)
@@ -146,6 +151,7 @@ public final class AppModel {
                 scanned[i].lastPrompt = info.lastPrompt
             }
         }
+        if let agentScanner { scanned += await otherAgents.enrich(await agentScanner.scan()) }
         sessions = scanned
         assignSessionAccounts()
         now = Date()
@@ -202,6 +208,7 @@ public final class AppModel {
     public func rediscover(autoImport: Bool = false) async {
         discovered = await discovery.discoverConfigs(extraDirs: settings.extraConfigDirs)
         discoveredTokenFiles = await discovery.discoverTokenFiles()
+        await importCodexIfNeeded()
         if autoImport {
             for config in discovered where config.hasCredential { await importDiscovered(config) }
             for file in discoveredTokenFiles { await importTokenFile(file) }
@@ -223,6 +230,16 @@ public final class AppModel {
                               accountUUID: config.accountUUID, organizationName: config.organizationName,
                               isPrimary: accounts.isEmpty)
         await add(account)
+    }
+
+    /// Adds a Codex account once when Codex CLI is installed (usage comes from its local files).
+    /// Not re-added if the user removes it.
+    private func importCodexIfNeeded() async {
+        guard agentScanner != nil, !settings.autoImportedTools.contains(.codex), CodexLocal.isInstalled() else { return }
+        settings.autoImportedTools.insert(.codex)
+        guard !accounts.contains(where: { $0.aiTool == .codex }) else { return }
+        await add(Account(name: "Codex", kind: .chatgpt, auth: .localFiles, configDir: CodexLocal.home().path,
+                          isPrimary: false, tool: .codex))
     }
 
     public func isImported(_ file: DiscoveredTokenFile) -> Bool {
@@ -315,7 +332,7 @@ public final class AppModel {
 
         do {
             switch account.auth {
-            case .claudeCodeOAuth, .tokenFile:
+            case .claudeCodeOAuth, .tokenFile, .localFiles:
                 let usage = try await subscriptionProvider.fetchUsage(for: account)
                 st.usage = usage
                 try? await historyRepo.record(usage, for: account.id)
@@ -370,6 +387,29 @@ public final class AppModel {
     }
 
     // MARK: Derived values for the UI
+
+    /// The AI the user is using right now: a fixed mascot choice, else the agent that most recently
+    /// changed state (started working or finished), else the primary account's tool.
+    public var activeTool: AITool {
+        if let fixed = settings.mascot.character?.fixedTool { return fixed }
+        let alive = activeSessions
+        let recent = { (s: [ClaudeSession]) in s.max { ($0.statusSince ?? .distantPast) < ($1.statusSince ?? .distantPast) } }
+        if let working = recent(alive.filter(\.isWorking)) { return working.tool }
+        if let last = recent(alive) { return last.tool }
+        return primaryAccount?.aiTool ?? .claude
+    }
+
+    /// Account whose usage the island shows: the active tool's account when it has data, else the primary.
+    public var displayAccount: Account? {
+        let tool = activeTool
+        if let a = accounts.first(where: { $0.isMonitored && $0.aiTool == tool && states[$0.id]?.usage != nil }) { return a }
+        return primaryAccount
+    }
+
+    public var displayLevel: UsageLevel {
+        guard let a = displayAccount else { return .unavailable }
+        return settings.thresholds.worstLevel(states[a.id]?.usage)
+    }
 
     public var primaryLevel: UsageLevel {
         guard let p = primaryAccount else { return .unavailable }

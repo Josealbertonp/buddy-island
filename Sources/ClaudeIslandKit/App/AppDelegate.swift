@@ -21,7 +21,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             let db = try! Database.inMemory()
             Self.migrateSync(db)
             model = AppModel(database: db, keychain: KeychainStore(service: "dev.claudeisland.demo"),
-                             subscriptionProvider: Demo.Subscription(), discovery: Demo.Discovery())
+                             subscriptionProvider: Demo.Subscription(), discovery: Demo.Discovery(), agentScanner: nil)
         } else {
             model = AppModel(database: Self.openDatabase())
         }
@@ -110,7 +110,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         model.onStateChanged = { [weak self] in
             guard let self else { return }
-            self.director.update(level: self.model.primaryLevel, busySessions: self.model.busySessions)
+            self.director.setTool(self.model.activeTool)
+            self.director.update(level: self.model.displayLevel, busySessions: self.model.busySessions)
             self.updateStatusIcon()
         }
         model.onSettingsChanged = { [weak self] s in

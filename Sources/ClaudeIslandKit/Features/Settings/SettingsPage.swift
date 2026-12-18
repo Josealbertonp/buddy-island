@@ -153,8 +153,9 @@ struct MascotSettingsPage: View {
                     }
                 }
             }
-            .onAppear { previewScene.apply(director.state, force: true) }
+            .onAppear { previewScene.setTool(model.activeTool); previewScene.apply(director.state, force: true) }
             .onChange(of: director.state) { _, s in previewScene.apply(s) }
+            .onChange(of: model.activeTool) { _, t in previewScene.setTool(t) }
             Form {
                 Section(L("Behavior")) {
                     Toggle(L("Show Clawd"), isOn: $model.settings.mascot.enabled)
@@ -165,6 +166,14 @@ struct MascotSettingsPage: View {
                     Toggle(L("Mute Clawd"), isOn: $model.settings.mascot.muted)
                     Picker(L("Comment frequency"), selection: $model.settings.mascot.frequency) {
                         ForEach(SpeechFrequency.allCases, id: \.self) { Text($0.displayName).tag($0) }
+                    }
+                    Picker(L("Character"), selection: Binding(
+                        get: { model.settings.mascot.character ?? .automatic },
+                        set: { model.settings.mascot.character = $0 == .automatic ? nil : $0 })) {
+                        Text(L("Automatic (follows the AI you're using)")).tag(MascotCharacter.automatic)
+                        ForEach(AITool.allCases, id: \.self) { t in
+                            Text("\(t.mascotName) — \(t.displayName)").tag(MascotCharacter(rawValue: t.rawValue)!)
+                        }
                     }
                     Picker(L("Personality"), selection: $model.settings.mascot.personality) {
                         ForEach(PersonalityStyle.allCases, id: \.self) { Text($0.displayName).tag($0) }

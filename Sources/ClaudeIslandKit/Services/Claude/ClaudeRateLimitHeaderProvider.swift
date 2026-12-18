@@ -89,7 +89,7 @@ public struct TokenResolver: Sendable {
             }
             if cred.isExpired { throw ProviderError.expiredToken }
             return cred.accessToken
-        case .adminAPIKey, .none:
+        case .adminAPIKey, .localFiles, .none:
             throw ProviderError.unsupported
         }
     }
@@ -110,6 +110,7 @@ public struct RoutingSubscriptionProvider: SubscriptionUsageProviding {
     }
 
     public func fetchUsage(for account: Account) async throws -> SubscriptionUsage {
+        if account.aiTool == .codex { return try await CodexUsageProvider().fetchUsage(for: account) }
         switch account.auth {
         case .tokenFile:
             return try await headers.fetchUsage(for: account)

@@ -145,6 +145,15 @@ Rules: subscription and API never mix; no data → “unavailable”; nothing is
 - Install: download the release zip with URLSession (no quarantine attribute → no Gatekeeper prompt for updates), verify SHA-256 against `SHA256SUMS.txt`, `ditto -x`, check bundle id + `codesign --verify --deep --strict`, move the old app to the Trash, move the new one in place and relaunch. Falls back to opening the release page when the app can't replace itself (not an .app / not writable).
 - Verified against the real v0.1.0 release assets (checksum, unzip, signature, bundle id).
 
+## Multiple AI tools
+
+- `AITool`: claude, codex, gemini, cursor. Sessions and accounts carry a tool (`Account.tool` is optional so older saved accounts decode as Claude).
+- Mascots: Codi (Codex), Gemi (Gemini), Cursy (Cursor) reuse Clawd's skeleton (all 11 animations) with their own palette and a head accessory (`ClawdSprites.palette(for:)` / `accessorize`). Original characters, no brand logos. `ClawdScene.setTool` swaps with a pop-in. `--mascot-sheet <png>` renders every mascot/pose for design QA.
+- Active AI (`AppModel.activeTool`): fixed choice in Clawd settings, else the agent that most recently started working, else the most recent state change, else the primary account's tool. Drives the mascot, captions and the island's usage ring (`displayAccount`).
+- Detection: Claude via its session files; others via `AgentProcessScanner` (libproc: name/argv/cwd/CPU). Node CLIs report "node", so argv[0]/argv[1] are checked. Working/idle from CPU with hysteresis (2 busy / 3 idle samples). Verified live with Cursor's `cursor-agent`.
+- Codex (`CodexLocal`, from openai/codex source): rollouts in `$CODEX_HOME/sessions/YYYY/MM/DD/rollout-*.jsonl`; rate limits from `token_count.rate_limits.primary/secondary` (`used_percent`, `window_minutes`, `resets_at` epoch; legacy `resets_in_seconds` and flat v0.40 fields handled); state from `task_started` vs `task_complete`/`turn_aborted`; title from `session_index.jsonl` or the first `user_message`. A Codex account (auth `localFiles`) is auto-added once if Codex is installed. **Not verified against a real Codex install** (not installed on the dev Mac) — fixtures follow the source.
+- Gemini CLI: no local quota (in-memory only), so limits show as unavailable; titles from `~/.gemini/projects.json` → `tmp/<slug>/chats/session-*.jsonl` (`$set.summary` or first user message).
+
 ## Next tasks
 
 - [ ] Use the official logo: save it as `Resources/AppIcon.png` (1024×1024) and run the build.

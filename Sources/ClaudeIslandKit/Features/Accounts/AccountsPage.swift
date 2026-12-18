@@ -161,6 +161,9 @@ struct AccountEditor: View {
                     SecureField(account == nil ? L("Admin API key (sk-ant-admin…)") : L("New Admin API key (leave empty to keep)"), text: $apiKey)
                     Text(L("Stored in the macOS Keychain. Shows the organization's tokens and cost via the Usage & Cost Analytics API."))
                         .font(.caption).foregroundStyle(.secondary)
+                case .localFiles:
+                    Text(L("Usage is read from the tool's own local files (e.g. Codex sessions). No credentials needed."))
+                        .font(.caption).foregroundStyle(.secondary)
                 case .none:
                     Text(L("No credential: the account shows as unavailable.")).font(.caption).foregroundStyle(.secondary)
                 }

@@ -2,7 +2,7 @@ import Foundation
 
 /// Plan / product family of a Claude account.
 public enum AccountKind: String, Codable, CaseIterable, Sendable {
-    case free, pro, max, team, enterprise, api, unknown
+    case free, pro, max, team, enterprise, api, chatgpt, unknown
 
     public var displayName: String {
         switch self {
@@ -12,6 +12,7 @@ public enum AccountKind: String, Codable, CaseIterable, Sendable {
         case .team: "Claude Team"
         case .enterprise: "Claude Enterprise"
         case .api: "Claude API"
+        case .chatgpt: "ChatGPT"
         case .unknown: L("Unknown")
         }
     }
@@ -39,6 +40,8 @@ public enum AuthMethod: String, Codable, CaseIterable, Sendable {
     case claudeCodeOAuth
     /// Long-lived token from `claude setup-token`, kept by the user in `~/.config/claude/<name>.token`.
     case tokenFile
+    /// Usage read from the tool's own local files (e.g. Codex rollouts) — no credentials involved.
+    case localFiles
     /// Admin API key stored in Claude Island's own Keychain item (API usage & cost).
     case adminAPIKey
     /// No credential: the account is tracked but usage is unavailable.
@@ -48,6 +51,7 @@ public enum AuthMethod: String, Codable, CaseIterable, Sendable {
         switch self {
         case .claudeCodeOAuth: L("Claude Code OAuth")
         case .tokenFile: L(".token file (setup-token)")
+        case .localFiles: L("Local session files")
         case .adminAPIKey: "Admin API Key"
         case .none: L("No credential")
         }
@@ -98,16 +102,20 @@ public struct Account: Identifiable, Codable, Hashable, Sendable {
     public var isMonitored: Bool
     public var isPrimary: Bool
     public var createdAt: Date
+    /// AI tool of this account; `nil` (older saved accounts) means Claude.
+    public var tool: AITool?
+    public var aiTool: AITool { tool ?? .claude }
 
     public init(
         id: UUID = UUID(), name: String, email: String? = nil, kind: AccountKind = .unknown,
         auth: AuthMethod = .none, configDir: String? = nil, keychainService: String? = nil,
         tokenFile: String? = nil, accountUUID: String? = nil, organizationName: String? = nil,
-        isMonitored: Bool = true, isPrimary: Bool = false, createdAt: Date = Date()
+        isMonitored: Bool = true, isPrimary: Bool = false, createdAt: Date = Date(), tool: AITool? = nil
     ) {
         self.id = id; self.name = name; self.email = email; self.kind = kind; self.auth = auth
         self.configDir = configDir; self.keychainService = keychainService; self.tokenFile = tokenFile; self.accountUUID = accountUUID
         self.organizationName = organizationName; self.isMonitored = isMonitored
         self.isPrimary = isPrimary; self.createdAt = createdAt
+        self.tool = tool
     }
 }

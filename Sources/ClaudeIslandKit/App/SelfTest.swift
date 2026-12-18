@@ -21,6 +21,15 @@ public enum SelfTest {
         }
         print("• Sessions: \(sessions.count) (alive: \(sessions.filter(\.isAlive).count), working: \(sessions.filter { $0.isAlive && $0.status == "busy" }.count))")
 
+        let scanner = AgentProcessScanner()
+        _ = await scanner.scan()
+        try? await Task.sleep(for: .seconds(2))
+        let procs = await scanner.scan()
+        print("• Other AI agents (processes): \(procs.count)")
+        for p in procs {
+            print("  - \(p.tool.displayName) pid \(p.pid) \(p.status ?? "?") cwd=\(p.cwd?.replacingOccurrences(of: NSHomeDirectory(), with: "~") ?? "?") exe=\(p.entrypoint ?? "?")")
+        }
+
         let provider = RoutingSubscriptionProvider()
         var failures: Int32 = 0
         var accounts = configs.filter(\.hasCredential).map {

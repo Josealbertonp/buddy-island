@@ -28,6 +28,10 @@ if let i = CommandLine.arguments.firstIndex(of: "--open-session"), i + 1 < Comma
     RunLoop.main.run()
 }
 
+if let i = CommandLine.arguments.firstIndex(of: "--mascot-sheet"), i + 1 < CommandLine.arguments.count {
+    exit(MascotSheet.render(to: CommandLine.arguments[i + 1]) ? 0 : 1)
+}
+
 if let i = CommandLine.arguments.firstIndex(of: "--render-icon"), i + 1 < CommandLine.arguments.count {
     exit(MainActor.assumeIsolated { IconRenderer.render(to: CommandLine.arguments[i + 1]) } ? 0 : 1)
 }
