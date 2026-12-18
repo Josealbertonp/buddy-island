@@ -57,6 +57,8 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var extraConfigDirs: [String] = []
     /// Remind about an agent waiting for the user after these many minutes idle.
     public var agentReminderMinutes: [Int] = [5, 15]
+    /// 🥚 Shown once (see EasterEgg).
+    public var easterEggShown: Bool = false
     public var mascot: MascotSettings = .init()
 
     public init() {}
@@ -78,6 +80,7 @@ public struct AppSettings: Codable, Hashable, Sendable {
         hideWhenFullscreen = (try? c.decode(Bool.self, forKey: .hideWhenFullscreen)) ?? d.hideWhenFullscreen
         extraConfigDirs = (try? c.decode([String].self, forKey: .extraConfigDirs)) ?? d.extraConfigDirs
         agentReminderMinutes = (try? c.decode([Int].self, forKey: .agentReminderMinutes)) ?? d.agentReminderMinutes
+        easterEggShown = (try? c.decode(Bool.self, forKey: .easterEggShown)) ?? d.easterEggShown
         mascot = (try? c.decode(MascotSettings.self, forKey: .mascot)) ?? d.mascot
     }
 }

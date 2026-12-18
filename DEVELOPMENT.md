@@ -118,6 +118,11 @@ Regras: assinatura e API nunca se misturam; sem dados → “indisponível”; n
 
 - Licença MIT (`LICENSE`), `README.md` com aviso de não afiliação à Anthropic, `CONTRIBUTING.md`, `SECURITY.md` (reporte privado via GitHub Security Advisories), templates de issue/PR e CI no GitHub Actions (`macos-15`: build, testes e `.app` como artefato). Workflow `Release`: tag `v*` → testes → `.app` → `.zip` + SHA256 em GitHub Releases (arm64; app assinado ad-hoc, sem notarização — instruções de `xattr` nas notas). Modo `--demo` (dados fictícios, banco em memória) gera os prints de `docs/screenshots/`.
 
+## Easter egg 🥚
+
+- Agradecimento ao Lucas Tomaz, dev que ajudou com o fluxo de múltiplas contas (`.token`) e os headers de rate limit. Na primeira execução num Mac em que o nome do usuário do macOS ou o nome da conta Claude contém a palavra “Lucas”, o Clawd comemora com “É o vibe codas, pai! 🎉” (3 vezes, ~40 s de intervalo) e nunca mais (`settings.easterEggShown`). `--easter-egg` força a cena.
+- **CI**: `build_app.sh` falhava (exit 128) em checkout raso sem tags — `git describe` + `pipefail`. Corrigido com `|| true` e verificado num clone `--depth 1 --no-tags`.
+
 ## Próximas tarefas
 
 - [ ] Usar o logo oficial: salvar como `Resources/AppIcon.png` (1024×1024) e rodar o build.

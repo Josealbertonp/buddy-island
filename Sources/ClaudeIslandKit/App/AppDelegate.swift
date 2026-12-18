@@ -82,6 +82,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
                 for a in Demo.accounts { await model.add(a) }
                 await model.refreshSessions()
             }
+            runEasterEggIfNeeded()
             if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
                 await runSnapshots(to: CommandLine.arguments[i + 1])
                 return
@@ -129,6 +130,22 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         case .usage80, .weeklyNear, .reset5min, .reset30min: .yellow
         case .resetCompleted, .lowUsageResetSoon, .agentIdle: .green
         case .agentWaiting: .yellow
+        }
+    }
+
+    /// 🥚 First launch on Lucas's Mac (or `--easter-egg`): Clawd celebrates a few times, then never again.
+    private func runEasterEggIfNeeded() {
+        let names = [NSFullUserName()] + model.discovered.map(\.displayName) + model.accounts.map(\.name)
+        guard EasterEgg.forced || (!model.settings.easterEggShown && EasterEgg.isLucas(names)) else { return }
+        if !EasterEgg.forced { model.settings.easterEggShown = true }
+        DiagLog.write("easter egg 🥚")
+        Task { @MainActor in
+            for i in 0..<EasterEgg.repetitions {
+                try? await Task.sleep(for: .seconds(i == 0 ? 2.5 : EasterEgg.interval))
+                director.celebrate(EasterEgg.line)
+                islandVM.present(PeekContent(title: nil, message: EasterEgg.line, symbol: "sparkles",
+                                             level: .green, duration: 7))
+            }
         }
     }
 

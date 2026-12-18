@@ -104,3 +104,27 @@ struct AgentTests {
         #expect(Elapsed.format(3840) == "1h 04m")
     }
 }
+
+@Suite("Easter egg")
+struct EasterEggTests {
+    @Test func detectsLucas() {
+        #expect(EasterEgg.isLucas(["Lucas Tomaz"]))
+        #expect(EasterEgg.isLucas(["lucas"]))
+        #expect(EasterEgg.isLucas([nil, "LÚCAS T."]))
+        #expect(EasterEgg.isLucas(["Pedro", "Lucas"]))
+        #expect(!EasterEgg.isLucas(["José Alberto"]))
+        #expect(!EasterEgg.isLucas(["Lucasfilm", nil]))
+        #expect(!EasterEgg.isLucas([]))
+    }
+
+    @Test func shownOnlyOncePersisted() async throws {
+        let db = try Database.inMemory()
+        try await db.migrate()
+        let repo = SettingsRepository(db: db)
+        var s = AppSettings()
+        #expect(!s.easterEggShown)
+        s.easterEggShown = true
+        try await repo.save(s)
+        #expect(await repo.load().easterEggShown)
+    }
+}

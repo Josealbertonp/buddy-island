@@ -6,9 +6,11 @@ cd "${0:A:h}/.."
 CONFIG="${1:-release}"
 APP="build/Claude Island.app"
 # Version: $VERSION env (CI passes the tag) → latest git tag → 0.1.0
-VERSION="${VERSION:-$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')}"
+# `|| true`: shallow CI checkouts have no tags, and with pipefail a failing `git describe` would abort the script.
+VERSION="${VERSION:-$( (git describe --tags --abbrev=0 2>/dev/null || true) | sed 's/^v//')}"
 VERSION="${VERSION:-0.1.0}"
-BUILD_NUMBER="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
+BUILD_NUMBER="$(git rev-list --count HEAD 2>/dev/null || true)"
+BUILD_NUMBER="${BUILD_NUMBER:-1}"
 
 swift build -c "$CONFIG"
 BIN="$(swift build -c "$CONFIG" --show-bin-path)/ClaudeIsland"

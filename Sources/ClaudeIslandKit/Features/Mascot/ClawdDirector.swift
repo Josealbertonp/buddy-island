@@ -114,6 +114,15 @@ public final class ClawdDirector {
         show(line)
     }
 
+    /// Says a fixed line with a celebration (used by the easter egg). Bypasses mute/frequency.
+    public func celebrate(_ text: String, duration: TimeInterval = 7) {
+        greeted = true
+        machine.forceState(.happy, now: Date())
+        previewUntil = Date().addingTimeInterval(duration)
+        sync()
+        show(SpeechLine(text: text, category: .greeting, priority: 200, duration: duration))
+    }
+
     private func show(_ line: SpeechLine) {
         bubble = line
         // Alerts keep their emotional animation (panic, happy…); calm states switch to "talking".
