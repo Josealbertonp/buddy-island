@@ -56,3 +56,33 @@ struct UpdaterTests {
         #expect(UpdateNotice.decide(version: "0.2.0", firstSeenVersion: "0.2.0", firstSeenAt: t0, lastReminderAt: t0 + 2 * day, now: t0 + 3 * day) == .remind)
     }
 }
+
+@Suite("Update destination")
+struct UpdateDestinationTests {
+    let home = URL(fileURLWithPath: "/Users/dev")
+
+    @Test func protectedFoldersInstallIntoApplications() {
+        for folder in ["Documents/ClaudeIsland/build", "Downloads", "Desktop"] {
+            let current = home.appendingPathComponent("\(folder)/Claude Island.app")
+            #expect(AppInfo.installDestination(current: current, home: home, systemApplicationsWritable: true).path
+                    == "/Applications/Claude Island.app", "from \(folder)")
+        }
+        // No admin rights for /Applications → ~/Applications.
+        #expect(AppInfo.installDestination(current: home.appendingPathComponent("Downloads/Claude Island.app"),
+                                           home: home, systemApplicationsWritable: false).path
+                == "/Users/dev/Applications/Claude Island.app")
+    }
+
+    @Test func applicationsFoldersUpdateInPlace() {
+        let sys = URL(fileURLWithPath: "/Applications/Claude Island.app")
+        #expect(AppInfo.installDestination(current: sys, home: home) == sys)
+        let user = home.appendingPathComponent("Applications/Claude Island.app")
+        #expect(AppInfo.installDestination(current: user, home: home) == user)
+    }
+
+    @Test func protectedLocationDetection() {
+        #expect(AppInfo.isProtectedLocation(home.appendingPathComponent("Documents/x/A.app"), home: home))
+        #expect(!AppInfo.isProtectedLocation(home.appendingPathComponent("Developer/A.app"), home: home))
+        #expect(!AppInfo.isProtectedLocation(home.appendingPathComponent("DocumentsBackup/A.app"), home: home))
+    }
+}

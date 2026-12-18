@@ -14,10 +14,27 @@ public enum AppInfo {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
     }
 
-    /// Only a real, writable app bundle can replace itself.
-    public static var canSelfUpdate: Bool {
-        let url = Bundle.main.bundleURL
-        return url.pathExtension == "app" && FileManager.default.isWritableFile(atPath: url.deletingLastPathComponent().path)
+    /// Only a real app bundle can update itself (the destination is chosen by `installDestination`).
+    public static var canSelfUpdate: Bool { Bundle.main.bundleURL.pathExtension == "app" }
+
+    /// Folders macOS protects with a privacy prompt (touching them from the app asks for access).
+    static func isProtectedLocation(_ url: URL, home: URL) -> Bool {
+        let p = url.standardizedFileURL.path
+        return ["Documents", "Desktop", "Downloads"].contains { p.hasPrefix(home.appendingPathComponent($0).path + "/") }
+    }
+
+    /// Where an update goes: replace in place when the app already lives in an Applications folder;
+    /// otherwise (Documents, Downloads, a build folder…) install into /Applications (or ~/Applications)
+    /// so the update never has to touch a privacy-protected folder.
+    public static func installDestination(current: URL, home: URL = FileManager.default.homeDirectoryForCurrentUser,
+                                          systemApplicationsWritable: Bool = FileManager.default.isWritableFile(atPath: "/Applications")) -> URL {
+        let name = "Claude Island.app"
+        let userApps = home.appendingPathComponent("Applications")
+        let parent = current.deletingLastPathComponent().standardizedFileURL.path
+        if parent == "/Applications" || parent == userApps.standardizedFileURL.path { return current }
+        if !isProtectedLocation(current, home: home),
+           FileManager.default.isWritableFile(atPath: current.deletingLastPathComponent().path) { return current }
+        return (systemApplicationsWritable ? URL(fileURLWithPath: "/Applications") : userApps).appendingPathComponent(name)
     }
 }
 
@@ -186,14 +203,18 @@ public final class UpdateController {
                   Bundle(url: newApp)?.bundleIdentifier == Bundle.main.bundleIdentifier else { throw UpdateError.badBundle }
             try await Self.run("/usr/bin/codesign", ["--verify", "--deep", "--strict", newApp.path])
 
-            // Swap: old app → Trash, new app → same path, then relaunch.
-            let current = Bundle.main.bundleURL
-            try FileManager.default.trashItem(at: current, resultingItemURL: nil)
-            try FileManager.default.moveItem(at: newApp, to: current)
-            DiagLog.write("update installed: \(release.version)")
+            // Swap off the main thread (a privacy prompt must never freeze the island).
+            let destination = AppInfo.installDestination(current: Bundle.main.bundleURL)
+            try await Task.detached(priority: .userInitiated) {
+                let fm = FileManager.default
+                try fm.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+                if fm.fileExists(atPath: destination.path) { try fm.trashItem(at: destination, resultingItemURL: nil) }
+                try fm.moveItem(at: newApp, to: destination)
+            }.value
+            DiagLog.write("update installed: \(release.version) → \(destination.path)")
             let relaunch = Process()
             relaunch.executableURL = URL(fileURLWithPath: "/bin/sh")
-            relaunch.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", current.path]
+            relaunch.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", destination.path]
             try relaunch.run()
             NSApp.terminate(nil)
         } catch {

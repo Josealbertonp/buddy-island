@@ -88,6 +88,11 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             runEasterEggIfNeeded()
             setupUpdates()
+            // QA: `--install-update` checks and installs the latest release without clicking.
+            if CommandLine.arguments.contains("--install-update") {
+                await model.updates.check(manual: true)
+                if let r = model.updates.available { await model.updates.install(r) }
+            }
             if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
                 await runSnapshots(to: CommandLine.arguments[i + 1])
                 return
