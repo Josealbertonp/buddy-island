@@ -38,6 +38,7 @@ public struct ClaudeSession: Identifiable, Hashable, Sendable {
         switch status {
         case "busy": L("Working")
         case "idle": L("Idle")
+        case "waiting": L("Needs your input")
         case "shell": "Shell"
         case nil: L("Unknown")
         case let s?: s.capitalized
@@ -47,7 +48,8 @@ public struct ClaudeSession: Identifiable, Hashable, Sendable {
     /// Claude is actively working (thinking, running tools or a shell command).
     public var isWorking: Bool { isAlive && (status == "busy" || status == "shell") }
     /// Finished its turn and is waiting for the user.
-    public var isWaiting: Bool { isAlive && status == "idle" }
+    /// Waiting for the user: turn finished ("idle") or blocked on input/permission ("waiting").
+    public var isWaiting: Bool { isAlive && (status == "idle" || status == "waiting") }
 
     /// Best human-readable label: AI title → session name → project folder.
     public var displayTitle: String {

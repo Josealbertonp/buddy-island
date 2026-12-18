@@ -12,6 +12,22 @@ if CommandLine.arguments.contains("--self-test") {
     exit(code)
 }
 
+// `--open-session <pid>`: runs the "Open" action for a live Claude Code session (QA for tab focusing).
+if let i = CommandLine.arguments.firstIndex(of: "--open-session"), i + 1 < CommandLine.arguments.count,
+   let pid = Int32(CommandLine.arguments[i + 1]) {
+    Task { @MainActor in
+        let home = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude").path
+        guard var s = await ClaudeAccountDiscoveryProvider().scanSessions(configDirs: [home]).first(where: { $0.pid == pid }) else {
+            print("session \(pid) not found"); exit(1)
+        }
+        if let info = await SessionTranscriptReader().info(for: s) { s.title = info.title }
+        print("opening '\(s.displayTitle)' (status \(s.status ?? "?"))")
+        print("result:", await SessionActions.open(s))
+        exit(0)
+    }
+    RunLoop.main.run()
+}
+
 if let i = CommandLine.arguments.firstIndex(of: "--render-icon"), i + 1 < CommandLine.arguments.count {
     exit(MainActor.assumeIsolated { IconRenderer.render(to: CommandLine.arguments[i + 1]) } ? 0 : 1)
 }

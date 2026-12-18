@@ -56,3 +56,23 @@ struct SessionActionTests {
         #expect(SessionActions.tabScript(bundleID: "dev.warp.Warp-Stable", tty: "/dev/ttys001") == nil)
     }
 }
+
+@Suite("Tab focusing")
+struct TabFocusTests {
+    @Test func titleNormalizationIgnoresGlyphsSpacesAndAccents() {
+        #expect(AXTabFocuser.normalize("✳ teste1") == "teste1")
+        #expect(AXTabFocuser.normalize("◐ Claude Island para macOS") == "claudeislandparamacos")
+        #expect(AXTabFocuser.normalize("Refatorar autenticação") == "refatorarautenticacao")
+        let needles = ["teste 1", "Claude Island para macOS"].map(AXTabFocuser.normalize)
+        #expect(AXTabFocuser.titleMatches("✳ teste1", needles: needles))
+        #expect(AXTabFocuser.titleMatches("◑ Claude Island para macOS", needles: needles))
+        #expect(!AXTabFocuser.titleMatches("~/Documents/ClaudeIsland", needles: needles))
+        #expect(!AXTabFocuser.titleMatches("", needles: needles))
+    }
+
+    @Test func waitingStatusCountsAsWaitingForUser() {
+        let s = ClaudeSession(pid: 1, status: "waiting", configDir: "/c", isAlive: true)
+        #expect(s.isWaiting && !s.isWorking)
+        #expect(ClaudeSession(pid: 1, status: "idle", configDir: "/c", isAlive: true).isWaiting)
+    }
+}

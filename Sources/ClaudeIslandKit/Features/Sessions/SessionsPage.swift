@@ -52,7 +52,7 @@ struct SessionsPage: View {
                         TableColumn(L("Updated")) { s in Text(s.updatedAt?.relativeDescription ?? "—").foregroundStyle(.secondary) }.width(110)
                         TableColumn(L("Actions")) { s in
                             HStack(spacing: 6) {
-                                Button { SessionActions.open(s) } label: { Label(L("Open"), systemImage: "arrow.up.forward.app") }
+                                Button { Task { await SessionActions.open(s) } } label: { Label(L("Open"), systemImage: "arrow.up.forward.app") }
                                     .help(L("Bring this session's terminal to the front"))
                                 Button(role: .destructive) { pendingEnd = s } label: { Label(L("End"), systemImage: "xmark.circle") }
                                     .help(L("End this Claude Code session"))

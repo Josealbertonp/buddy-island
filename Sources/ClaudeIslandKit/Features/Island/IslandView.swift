@@ -302,13 +302,15 @@ struct IslandView: View {
                        : min(CGFloat(model.accounts.filter(\.isMonitored).count) * 84, 124))
                 AgentsSection(agents: model.agents,
                               onOpen: { s in
-                                  let result = SessionActions.open(s)
                                   vm.collapse()
-                                  if let hint = SessionActions.hint(for: result, session: s) {
-                                      let needsAX = !AXTabFocuser.isTrusted && result != .notFound
-                                      vm.present(PeekContent(title: L("Open session"), message: hint, symbol: "arrow.up.forward.app",
-                                                             level: .green, duration: needsAX ? 10 : 6,
-                                                             action: needsAX ? .openAccessibilitySettings : nil))
+                                  Task { @MainActor in
+                                      let result = await SessionActions.open(s)
+                                      if let hint = SessionActions.hint(for: result, session: s) {
+                                          let needsAX = !AXTabFocuser.isTrusted && result != .notFound
+                                          vm.present(PeekContent(title: L("Open session"), message: hint, symbol: "arrow.up.forward.app",
+                                                                 level: .green, duration: needsAX ? 10 : 6,
+                                                                 action: needsAX ? .openAccessibilitySettings : nil))
+                                      }
                                   }
                               },
                               onEnd: { s, force in

@@ -131,6 +131,13 @@ Rules: subscription and API never mix; no data → “unavailable”; nothing is
 - Chosen over `.lproj`/String Catalogs because extracting SwiftUI keys requires Xcode, which isn't available in this toolchain.
 - `LocalizationTests` scans the sources and fails on any `L("…")` without a pt-BR entry or with mismatched placeholders.
 
+## Opening a session in the right tab (Warp & co.)
+
+- Terminal/iTerm2: AppleScript selects the tab by TTY.
+- Apps without a tab API (Warp, verified live): Warp exposes no tab elements to Accessibility, but it exposes the **window title** (= active tab title, which Claude Code sets to the conversation title, e.g. `◐ Claude Island para macOS`) and the **Tab → Switch to Next Tab** menu item. `AXTabFocuser` activates the app, raises a matching window if any, otherwise presses "Next Tab" and watches the title until it matches (normalized: letters/digits only, so `✳ teste1` matches "teste 1"), stopping after a full loop.
+- Claude Code also reports a `waiting` status (blocked on the user); it now counts as "waiting for you".
+- QA: `ClaudeIsland --open-session <pid>`.
+
 ## Next tasks
 
 - [ ] Use the official logo: save it as `Resources/AppIcon.png` (1024×1024) and run the build.

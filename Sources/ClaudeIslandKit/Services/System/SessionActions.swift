@@ -21,7 +21,7 @@ public enum SessionActions {
     /// tab via its TTY (asks once for Automation permission). Other hosts (Warp, editors…) are
     /// brought to front — they don't expose tab selection to other apps.
     @discardableResult
-    public static func open(_ session: ClaudeSession) -> OpenResult {
+    public static func open(_ session: ClaudeSession) async -> OpenResult {
         guard session.isAlive, let app = ProcessInspector.hostApp(of: session.pid) else { return .notFound }
         let name = app.localizedName ?? "Terminal"
         if let tty = ProcessInspector.ttyPath(of: session.pid), let script = tabScript(bundleID: app.bundleIdentifier, tty: tty) {
@@ -34,8 +34,9 @@ public enum SessionActions {
             DiagLog.write("open session \(session.pid): tab focus unavailable in \(name) (\(error?[NSAppleScript.errorNumber] ?? "nil"))")
         }
         // Apps without a tab API (Warp, Ghostty, editors…): try Accessibility, if permitted.
-        let hints = [session.title, session.name, session.projectName].compactMap { $0 }
-        if AXTabFocuser.focus(app: app, hints: hints) {
+        // Prefer the conversation title; the folder name could match an unrelated tab.
+        let hints = session.title.map { [$0] } ?? [session.name, session.projectName].compactMap { $0 }
+        if await AXTabFocuser.focus(app: app, hints: hints) {
             DiagLog.write("open session \(session.pid): focused via accessibility in \(name)")
             return .focusedTab(name)
         }

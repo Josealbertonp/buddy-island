@@ -1,6 +1,7 @@
 // pt-BR translations for models and services (Core/*, Services/*).
 extension L10n {
     static let ptCore: [String: String] = [
+        "Needs your input": "Precisa de você",
         // AlertKind.displayName
         "80% used": "80% de consumo",
         "90% used": "90% de consumo",

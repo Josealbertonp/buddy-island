@@ -27,50 +27,82 @@ public enum AXTabFocuser {
         DiagLog.write("opened Accessibility settings")
     }
 
-    public static func focus(app: NSRunningApplication, hints: [String]) -> Bool {
+    /// Lowercased letters/digits only — ignores spaces, accents and status glyphs like ◐ ✳.
+    nonisolated static func normalize(_ s: String) -> String {
+        s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .filter { $0.isLetter || $0.isNumber }
+    }
+
+    nonisolated static func titleMatches(_ title: String, needles: [String]) -> Bool {
+        let t = normalize(title)
+        return !t.isEmpty && needles.contains { t.contains($0) }
+    }
+
+    /// Menu items that switch to the next tab in common terminals/editors.
+    static let nextTabMenuTitles = ["Switch to Next Tab", "Select Next Tab", "Show Next Tab", "Next Tab"]
+
+    private static func attr(_ e: AXUIElement, _ name: String) -> AnyObject? {
+        var v: AnyObject?
+        return AXUIElementCopyAttributeValue(e, name as CFString, &v) == .success ? v : nil
+    }
+
+    private static func focusedWindowTitle(_ root: AXUIElement) -> String {
+        guard let w = attr(root, kAXFocusedWindowAttribute) else { return "" }
+        return attr(w as! AXUIElement, kAXTitleAttribute) as? String ?? ""
+    }
+
+    private static func menuItem(_ root: AXUIElement, titles: [String]) -> AXUIElement? {
+        guard let barObj = attr(root, kAXMenuBarAttribute) else { return nil }
+        let bar = barObj as! AXUIElement
+        for item in attr(bar, kAXChildrenAttribute) as? [AXUIElement] ?? [] {
+            for menu in attr(item, kAXChildrenAttribute) as? [AXUIElement] ?? [] {
+                for mi in attr(menu, kAXChildrenAttribute) as? [AXUIElement] ?? []
+                where titles.contains(attr(mi, kAXTitleAttribute) as? String ?? "") { return mi }
+            }
+        }
+        return nil
+    }
+
+    /// Brings the session's tab to front in apps without a tab API (e.g. Warp):
+    /// 1. a window whose title is the session → raise it;
+    /// 2. otherwise cycle tabs with the app's "Next Tab" menu item, watching the window title
+    ///    (Claude Code sets it to the conversation title), and stop on a match or after a full loop.
+    public static func focus(app: NSRunningApplication, hints: [String]) async -> Bool {
         guard isTrusted else { return false }
-        let needles = hints.map { $0.lowercased().trimmingCharacters(in: .whitespaces) }.filter { $0.count >= 3 }
+        let needles = hints.map(normalize).filter { $0.count >= 3 }
         guard !needles.isEmpty else { return false }
         let root = AXUIElementCreateApplication(app.processIdentifier)
-        var visited = 0
-        var seenTitles: [String] = []
+        app.activate()
+        try? await Task.sleep(for: .milliseconds(150))
 
-        func attr(_ e: AXUIElement, _ name: String) -> AnyObject? {
-            var v: AnyObject?
-            return AXUIElementCopyAttributeValue(e, name as CFString, &v) == .success ? v : nil
+        for w in attr(root, kAXWindowsAttribute) as? [AXUIElement] ?? [] {
+            let title = attr(w, kAXTitleAttribute) as? String ?? ""
+            if titleMatches(title, needles: needles) {
+                AXUIElementPerformAction(w, kAXRaiseAction as CFString)
+                AXUIElementSetAttributeValue(w, kAXMainAttribute as CFString, kCFBooleanTrue)
+                DiagLog.write("ax focus: window '\(title.prefix(50))'")
+                return true
+            }
         }
 
-        // Breadth-first, bounded, so a huge tree can never hang the UI.
-        var queue: [(AXUIElement, Int)] = [(root, 0)]
-        while !queue.isEmpty, visited < 3000 {
-            let (e, depth) = queue.removeFirst()
-            visited += 1
-            let role = attr(e, kAXRoleAttribute) as? String ?? ""
-            let title = [attr(e, kAXTitleAttribute), attr(e, kAXDescriptionAttribute), attr(e, kAXValueAttribute)]
-                .compactMap { $0 as? String }.first { !$0.isEmpty } ?? ""
-            if !title.isEmpty && seenTitles.count < 40 && ["AXRadioButton", "AXTab", "AXButton", "AXWindow", "AXStaticText"].contains(role) {
-                seenTitles.append("\(role):\(title.prefix(40))")
-            }
-            let lower = title.lowercased()
-            if !lower.isEmpty, needles.contains(where: { lower.contains($0) }) {
-                if role == "AXWindow" {
-                    AXUIElementPerformAction(e, kAXRaiseAction as CFString)
-                    app.activate()
-                    DiagLog.write("ax focus: raised window '\(title.prefix(50))'")
-                    return true
-                }
-                if ["AXRadioButton", "AXTab", "AXButton"].contains(role),
-                   AXUIElementPerformAction(e, kAXPressAction as CFString) == .success {
-                    app.activate()
-                    DiagLog.write("ax focus: pressed \(role) '\(title.prefix(50))'")
-                    return true
-                }
-            }
-            if depth < 10, let children = attr(e, kAXChildrenAttribute) as? [AXUIElement] {
-                queue.append(contentsOf: children.map { ($0, depth + 1) })
-            }
+        guard let next = menuItem(root, titles: nextTabMenuTitles) else {
+            DiagLog.write("ax focus: no next-tab menu item in \(app.localizedName ?? "?")")
+            return false
         }
-        DiagLog.write("ax focus: no match for \(needles) in \(visited) nodes; seen=\(seenTitles)")
+        let start = focusedWindowTitle(root)
+        var seen: [String] = [start]
+        for _ in 0..<30 {
+            AXUIElementPerformAction(next, kAXPressAction as CFString)
+            try? await Task.sleep(for: .milliseconds(180))
+            let title = focusedWindowTitle(root)
+            if titleMatches(title, needles: needles) {
+                DiagLog.write("ax focus: tab '\(title.prefix(50))' after \(seen.count) step(s)")
+                return true
+            }
+            if title == start { break }      // full loop, back where we started
+            seen.append(title)
+        }
+        DiagLog.write("ax focus: no tab matched \(needles); tabs=\(seen.map { String($0.prefix(30)) })")
         return false
     }
 }
