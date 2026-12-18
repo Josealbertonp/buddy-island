@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Creates a self-signed "Claude Island Local" code-signing identity in your login keychain.
+# Creates a self-signed "Buddy Island Local" code-signing identity in your login keychain.
 #
 # Why: ad-hoc signatures change on every build, and macOS ties privacy permissions
 # (Accessibility, Automation) to the signature — so each rebuild silently loses them.
@@ -7,9 +7,9 @@
 # granted once keep working across rebuilds.
 #
 # Local use only (not for distribution). Remove it any time with:
-#   security delete-identity -c "Claude Island Local" ~/Library/Keychains/login.keychain-db
+#   security delete-identity -c "Buddy Island Local" ~/Library/Keychains/login.keychain-db
 set -euo pipefail
-NAME="Claude Island Local"
+NAME="Buddy Island Local"
 KEYCHAIN="$HOME/Library/Keychains/login.keychain-db"
 
 if security find-certificate -c "$NAME" "$KEYCHAIN" >/dev/null 2>&1; then

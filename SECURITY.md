@@ -1,12 +1,12 @@
 # Security policy
 
-Claude Island reads local Claude Code credentials (OAuth in the Keychain, `.token` files) and stores Admin API keys in the Keychain. That's why we take vulnerabilities seriously.
+Buddy Island reads local Claude Code credentials (OAuth in the Keychain, `.token` files) and stores Admin API keys in the Keychain. That's why we take vulnerabilities seriously.
 
 ## How to report
 
 **Do not open a public issue** for vulnerabilities.
 
-Use GitHub's [Report a vulnerability](https://github.com/Josealbertonp/claude-island/security/advisories/new) feature (private Security Advisories) and include:
+Use GitHub's [Report a vulnerability](https://github.com/Josealbertonp/buddy-island/security/advisories/new) feature (private Security Advisories) and include:
 
 - a description of the problem and its impact;
 - steps to reproduce;

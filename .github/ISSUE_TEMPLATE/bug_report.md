@@ -15,9 +15,9 @@ labels: bug
 **Environment**
 - macOS:
 - MacBook with a notch? (yes/no), external displays:
-- Claude Island version / commit:
+- Buddy Island version / commit:
 - Terminal used by Claude Code (Warp, Terminal, iTerm…):
 
 **Logs**
-Excerpts from `~/Library/Logs/ClaudeIsland/island.log`, if relevant.
+Excerpts from `~/Library/Logs/BuddyIsland/island.log`, if relevant.
 ⚠️ Review before pasting: **never** include tokens, API keys or emails.

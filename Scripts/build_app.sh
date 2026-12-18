@@ -1,10 +1,10 @@
 #!/bin/zsh
-# Builds "Claude Island.app" from the Swift package (works with Command Line Tools only — no Xcode needed).
-# Usage: Scripts/build_app.sh [debug|release]   → build/Claude Island.app
+# Builds "Buddy Island.app" from the Swift package (works with Command Line Tools only — no Xcode needed).
+# Usage: Scripts/build_app.sh [debug|release]   → build/Buddy Island.app
 set -euo pipefail
 cd "${0:A:h}/.."
 CONFIG="${1:-release}"
-APP="build/Claude Island.app"
+APP="build/Buddy Island.app"
 # Version: $VERSION env (CI passes the tag) → latest git tag → 0.1.0
 # `|| true`: shallow CI checkouts have no tags, and with pipefail a failing `git describe` would abort the script.
 VERSION="${VERSION:-$( (git describe --tags --abbrev=0 2>/dev/null || true) | sed 's/^v//')}"
@@ -13,21 +13,19 @@ BUILD_NUMBER="$(git rev-list --count HEAD 2>/dev/null || true)"
 BUILD_NUMBER="${BUILD_NUMBER:-1}"
 
 swift build -c "$CONFIG"
-BIN="$(swift build -c "$CONFIG" --show-bin-path)/ClaudeIsland"
+BIN="$(swift build -c "$CONFIG" --show-bin-path)/BuddyIsland"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/ClaudeIsland"
+cp "$BIN" "$APP/Contents/MacOS/BuddyIsland"
 
 # Declare the supported languages (strings live in code; see Core/Localization). The empty .lproj
 # folders let macOS pick the app language and offer it under System Settings → Language & Region.
 for lang in en pt-BR; do
   mkdir -p "$APP/Contents/Resources/$lang.lproj"
-  echo '/* Claude Island */' > "$APP/Contents/Resources/$lang.lproj/InfoPlist.strings"
+  echo '/* Buddy Island */' > "$APP/Contents/Resources/$lang.lproj/InfoPlist.strings"
 done
 
-# Optional authorized Clawd artwork (PNG frames per state) — overrides the built-in pixel art.
-if find Resources/Clawd -name '*.png' | grep -q .; then cp -R Resources/Clawd "$APP/Contents/Resources/"; fi
 
 # App icon: Resources/AppIcon.png (1024×1024) if present, otherwise the rendered fallback.
 ICON_SRC="Resources/AppIcon.png"
@@ -50,10 +48,10 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Claude Island</string>
-  <key>CFBundleDisplayName</key><string>Claude Island</string>
-  <key>CFBundleIdentifier</key><string>dev.claudeisland.app</string>
-  <key>CFBundleExecutable</key><string>ClaudeIsland</string>
+  <key>CFBundleName</key><string>Buddy Island</string>
+  <key>CFBundleDisplayName</key><string>Buddy Island</string>
+  <key>CFBundleIdentifier</key><string>dev.buddyisland.app</string>
+  <key>CFBundleExecutable</key><string>BuddyIsland</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleLocalizations</key><array><string>en</string><string>pt-BR</string></array>
@@ -65,7 +63,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
-  <key>NSAppleEventsUsageDescription</key><string>Claude Island selects the Terminal or iTerm tab where your Claude Code session is running.</string>
+  <key>NSAppleEventsUsageDescription</key><string>Buddy Island selects the Terminal or iTerm tab where your Claude Code session is running.</string>
 </dict>
 </plist>
 PLIST
@@ -73,18 +71,22 @@ PLIST
 # Ad-hoc signature (local use). Replace "-" with a Developer ID identity for distribution.
 # Signing: ad-hoc by default (local use). Set SIGN_IDENTITY="Developer ID Application: Name (TEAMID)"
 # to produce a build that can be notarized (hardened runtime + secure timestamp).
-# Local builds use the stable "Claude Island Local" identity when it exists
+# Local builds use the stable "Buddy Island Local" identity when it exists
 # (see Scripts/setup_local_signing.sh) so macOS keeps Accessibility/Automation permissions.
+if [[ -z "${SIGN_IDENTITY:-}" ]] && security find-certificate -c "Buddy Island Local" "$HOME/Library/Keychains/login.keychain-db" >/dev/null 2>&1; then
+  SIGN_IDENTITY="Buddy Island Local"
+fi
+# Identity created before the rename.
 if [[ -z "${SIGN_IDENTITY:-}" ]] && security find-certificate -c "Claude Island Local" "$HOME/Library/Keychains/login.keychain-db" >/dev/null 2>&1; then
   SIGN_IDENTITY="Claude Island Local"
 fi
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
-if [[ "$SIGN_IDENTITY" == "-" || "$SIGN_IDENTITY" == "Claude Island Local" ]]; then
+if [[ "$SIGN_IDENTITY" == "-" || "$SIGN_IDENTITY" == *"Island Local" ]]; then
   # Ad-hoc or local identity: no secure timestamp (requires an Apple-issued certificate).
-  codesign --force --deep --sign "$SIGN_IDENTITY" --options runtime --entitlements Resources/ClaudeIsland.entitlements "$APP"
+  codesign --force --deep --sign "$SIGN_IDENTITY" --options runtime --entitlements Resources/BuddyIsland.entitlements "$APP"
 else
   codesign --force --deep --sign "$SIGN_IDENTITY" --options runtime --timestamp \
-    --entitlements Resources/ClaudeIsland.entitlements "$APP"
+    --entitlements Resources/BuddyIsland.entitlements "$APP"
 fi
 codesign --verify --deep --strict "$APP"
 echo "✔ Built $APP ($CONFIG, $VERSION build $BUILD_NUMBER)"

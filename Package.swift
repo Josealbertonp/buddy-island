@@ -2,19 +2,19 @@
 import PackageDescription
 
 let package = Package(
-    name: "ClaudeIsland",
+    name: "BuddyIsland",
     platforms: [.macOS(.v14)],
     products: [
-        .executable(name: "ClaudeIsland", targets: ["ClaudeIsland"]),
-        .library(name: "ClaudeIslandKit", targets: ["ClaudeIslandKit"]),
+        .executable(name: "BuddyIsland", targets: ["BuddyIsland"]),
+        .library(name: "BuddyIslandKit", targets: ["BuddyIslandKit"]),
     ],
     targets: [
         .executableTarget(
-            name: "ClaudeIsland",
-            dependencies: ["ClaudeIslandKit"]
+            name: "BuddyIsland",
+            dependencies: ["BuddyIslandKit"]
         ),
         .target(
-            name: "ClaudeIslandKit",
+            name: "BuddyIslandKit",
             linkerSettings: [
                 .linkedLibrary("sqlite3"),
                 .linkedFramework("SpriteKit"),
@@ -23,8 +23,8 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "ClaudeIslandKitTests",
-            dependencies: ["ClaudeIslandKit"]
+            name: "BuddyIslandKitTests",
+            dependencies: ["BuddyIslandKit"]
         ),
     ],
     swiftLanguageModes: [.v6]

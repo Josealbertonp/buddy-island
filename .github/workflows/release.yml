@@ -1,6 +1,6 @@
 name: Release
 
-# Publishes a downloadable "Claude Island.app" (zipped) to GitHub Releases.
+# Publishes a downloadable "Buddy Island.app" (zipped) to GitHub Releases.
 # Trigger: push a tag like v0.1.0  →  git tag v0.1.0 && git push origin v0.1.0
 #
 # Signing & notarization (optional, recommended): add these repository secrets and every
@@ -76,19 +76,19 @@ jobs:
         id: notarize
         if: steps.cert.outputs.identity != '' && env.APPLE_ID != ''
         run: |
-          ditto -c -k --keepParent "build/Claude Island.app" "$RUNNER_TEMP/notarize.zip"
+          ditto -c -k --keepParent "build/Buddy Island.app" "$RUNNER_TEMP/notarize.zip"
           xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" \
             --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" \
             --wait --timeout 30m
-          xcrun stapler staple "build/Claude Island.app"
-          spctl --assess --type execute --verbose "build/Claude Island.app"
+          xcrun stapler staple "build/Buddy Island.app"
+          spctl --assess --type execute --verbose "build/Buddy Island.app"
           echo "done=true" >> "$GITHUB_OUTPUT"
 
       - name: Package
         run: |
           cd build
-          ditto -c -k --keepParent "Claude Island.app" "Claude-Island-${{ steps.v.outputs.version }}-arm64.zip"
-          shasum -a 256 Claude-Island-*.zip > SHA256SUMS.txt
+          ditto -c -k --keepParent "Buddy Island.app" "Buddy-Island-${{ steps.v.outputs.version }}-arm64.zip"
+          shasum -a 256 Buddy-Island-*.zip > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Publish GitHub Release
@@ -101,8 +101,8 @@ jobs:
           cat > "$RUNNER_TEMP/notes.md" <<'MD'
           ## Installation
 
-          1. Download **Claude-Island-…-arm64.zip** below and unzip it.
-          2. Drag **Claude Island.app** to **Applications** and open it.
+          1. Download **Buddy-Island-…-arm64.zip** below and unzip it.
+          2. Drag **Buddy Island.app** to **Applications** and open it.
 
           Signed with Developer ID and notarized by Apple. Requires macOS 14+ on a Mac with Apple Silicon.
           Unofficial project, not affiliated with Anthropic.
@@ -111,24 +111,24 @@ jobs:
           cat > "$RUNNER_TEMP/notes.md" <<'MD'
           ## Installation
 
-          1. Download **Claude-Island-…-arm64.zip** below and unzip it.
-          2. Drag **Claude Island.app** to **Applications**.
+          1. Download **Buddy-Island-…-arm64.zip** below and unzip it.
+          2. Drag **Buddy Island.app** to **Applications**.
           3. On first launch, macOS blocks apps that aren't notarized by Apple. Run in Terminal:
              ```bash
-             xattr -dr com.apple.quarantine "/Applications/Claude Island.app"
+             xattr -dr com.apple.quarantine "/Applications/Buddy Island.app"
              ```
              or open **System Settings → Privacy & Security → Open Anyway**.
 
           Requires macOS 14+ on a Mac with Apple Silicon. Unofficial project, not affiliated with Anthropic.
 
-          Already using Claude Island 0.2.0 or later? It updates itself — just click **Update** in the island.
+          Already using Buddy Island 0.2.0 or later? It updates itself — just click **Update** in the island.
           MD
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" build/Claude-Island-*.zip build/SHA256SUMS.txt --clobber
+            gh release upload "$TAG" build/Buddy-Island-*.zip build/SHA256SUMS.txt --clobber
           else
-            gh release create "$TAG" build/Claude-Island-*.zip build/SHA256SUMS.txt \
-              --title "Claude Island $TAG" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes
+            gh release create "$TAG" build/Buddy-Island-*.zip build/SHA256SUMS.txt \
+              --title "Buddy Island $TAG" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes
           fi
 
       - name: Clean up keychain

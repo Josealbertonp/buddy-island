@@ -1,6 +1,6 @@
 ---
 name: Idea / improvement
-about: Suggest something new for the island or for Clawd
+about: Suggest something new for the island or for Bu
 labels: enhancement
 ---
 
