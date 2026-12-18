@@ -6,14 +6,19 @@ enum Demo {
     static var isEnabled: Bool { CommandLine.arguments.contains("--demo") }
     static let start = Date()
 
-    static let accounts: [Account] = [
-        Account(name: "Personal", kind: .max, auth: .claudeCodeOAuth, configDir: "/demo/personal", isPrimary: true),
-        Account(name: "Work", kind: .team, auth: .claudeCodeOAuth, configDir: "/demo/work"),
-    ]
+    /// Fictional data follows the interface language so screenshots read naturally in both.
+    private static func t(_ en: String, _ pt: String) -> String { L10n.isPortuguese ? pt : en }
+
+    static var accounts: [Account] {
+        [
+            Account(name: t("Personal", "Pessoal"), kind: .max, auth: .claudeCodeOAuth, configDir: "/demo/personal", isPrimary: true),
+            Account(name: t("Work", "Trabalho"), kind: .team, auth: .claudeCodeOAuth, configDir: "/demo/work"),
+        ]
+    }
 
     struct Subscription: SubscriptionUsageProviding {
         func fetchUsage(for account: Account) async throws -> SubscriptionUsage {
-            let personal = account.name == "Personal"
+            let personal = account.configDir == "/demo/personal"
             let s: Double = personal ? 0.42 : 0.71
             let w: Double = personal ? 0.18 : 0.39
             let sReset: TimeInterval = personal ? 8_000 : 3_480        // 2h13m / 58m
@@ -31,13 +36,13 @@ enum Demo {
         func scanSessions(configDirs: [String]) async -> [ClaudeSession] {
             [
                 ClaudeSession(pid: 90001, sessionId: "demo-1", cwd: "/Users/dev/api-gateway", status: "busy",
-                              statusSince: start.addingTimeInterval(-372), title: "Refactor OAuth authentication",
-                              lastPrompt: "migrate the login to OAuth with automatic refresh", configDir: "/demo/work", isAlive: true),
-                ClaudeSession(pid: 90002, sessionId: "demo-2", cwd: "/Users/dev/web-store", status: "idle",
-                              statusSince: start.addingTimeInterval(-160), title: "Fix checkout tests",
-                              lastPrompt: "the cart tests are failing", configDir: "/demo/personal", isAlive: true),
+                              statusSince: start.addingTimeInterval(-372), title: t("Refactor OAuth authentication", "Refatorar autenticação OAuth"),
+                              lastPrompt: t("migrate the login to OAuth with automatic refresh", "migre o login para OAuth com refresh automático"), configDir: "/demo/work", isAlive: true),
+                ClaudeSession(pid: 90002, sessionId: "demo-2", cwd: t("/Users/dev/web-store", "/Users/dev/loja-web"), status: "idle",
+                              statusSince: start.addingTimeInterval(-160), title: t("Fix checkout tests", "Corrigir testes do checkout"),
+                              lastPrompt: t("the cart tests are failing", "os testes do carrinho estão falhando"), configDir: "/demo/personal", isAlive: true),
                 ClaudeSession(pid: 90003, sessionId: "demo-3", cwd: "/Users/dev/docs", status: "busy",
-                              statusSince: start.addingTimeInterval(-65), title: "Document API endpoints",
+                              statusSince: start.addingTimeInterval(-65), title: t("Document API endpoints", "Documentar endpoints da API"),
                               configDir: "/demo/work", isAlive: true),
             ]
         }

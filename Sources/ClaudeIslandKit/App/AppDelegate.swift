@@ -78,13 +78,13 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
                 NSApp.terminate(nil)
                 return
             }
-            if Demo.isEnabled {
-                for a in Demo.accounts { await model.add(a) }
-                await model.refreshSessions()
-            }
             // `--language pt|en` (screenshots / QA): overrides the interface language.
             if let i = CommandLine.arguments.firstIndex(of: "--language"), i + 1 < CommandLine.arguments.count {
                 model.settings.language = CommandLine.arguments[i + 1].hasPrefix("pt") ? .portuguese : .english
+            }
+            if Demo.isEnabled {
+                for a in Demo.accounts { await model.add(a) }
+                await model.refreshSessions()
             }
             runEasterEggIfNeeded()
             if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
@@ -231,6 +231,19 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         await shot("3c-peek-ax")
         islandVM.collapse(); islandVM.collapse()
         await shot("3d-compact-after-alert")
+        // Illustrative MacBook-top images for the README / social posts.
+        islandVM.collapse(); islandVM.collapse()
+        try? await Task.sleep(for: .seconds(1.6))
+        if let v = island.hostView {
+            Snapshot.writeHero(view: v, geometry: islandVM.geometry, height: 190, to: "\(dir)/hero-compact.png")
+        }
+        islandVM.expand()
+        director.preview(.working)
+        try? await Task.sleep(for: .seconds(1.8))
+        if let v = island.hostView {
+            Snapshot.writeHero(view: v, geometry: islandVM.geometry,
+                               height: islandVM.geometry.size(for: .expanded).height + 70, to: "\(dir)/hero-expanded.png")
+        }
         islandVM.collapse()
         islandVM.expand()
         for s in [ClawdState.working, .sleeping, .panic, .happy] {

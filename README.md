@@ -7,6 +7,13 @@
 ![Swift 6](https://img.shields.io/badge/Swift-6-orange)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
+<p align="center">
+  <img src="docs/screenshots/en/hero-expanded.png" alt="Claude Island open in the MacBook notch: accounts, live agents, system stats and Clawd" width="100%">
+</p>
+<p align="center">
+  <img src="docs/screenshots/en/hero-compact.png" alt="Compact island merged with the notch in the menu bar" width="100%">
+</p>
+
 Claude Island is a **100% native** app (Swift 6, SwiftUI, AppKit and SpriteKit, no Electron) that turns the notch area into an interactive island:
 
 - **Usage limits:** 5-hour session and weekly limit across multiple accounts (Pro, Max, Team, Enterprise), with a countdown to the reset.
