@@ -1,0 +1,287 @@
+import AppKit
+import SwiftUI
+
+/// Composition root: builds persistence, services, the island, the mascot and the dashboard.
+@MainActor
+public final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var model: AppModel!
+    private var director: ClawdDirector!
+    private var islandVM: IslandViewModel!
+    private var island: IslandWindowController!
+    private var dashboardWindow: NSWindow?
+    private let dashboardNav = DashboardNavigation()
+    private var statusItem: NSStatusItem!
+    private let notifications = NotificationService()
+
+    public override init() { super.init() }
+
+    public func applicationDidFinishLaunching(_ notification: Notification) {
+        if Demo.isEnabled {
+            // Fictional data only: in-memory DB, fake providers, no Keychain/Claude Code access.
+            let db = try! Database.inMemory()
+            Self.migrateSync(db)
+            model = AppModel(database: db, keychain: KeychainStore(service: "dev.claudeisland.demo"),
+                             subscriptionProvider: Demo.Subscription(), discovery: Demo.Discovery())
+        } else {
+            model = AppModel(database: Self.openDatabase())
+        }
+        director = ClawdDirector()
+        let screen = NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main ?? NSScreen.screens[0]
+        islandVM = IslandViewModel(geometry: NotchGeometry.of(screen))
+        island = IslandWindowController(vm: islandVM, model: model, director: director) { [weak self] in self?.showDashboard() }
+
+        wire()
+        setupStatusItem()
+        island.show()
+        director.start()
+
+        Task {
+            await model.start()
+            director.apply(settings: model.settings.mascot)
+            island.applyCollectionBehavior()
+            island.reposition()
+            if model.settings.nativeNotifications && !Demo.isEnabled { notifications.requestAuthorization() }
+            if CommandLine.arguments.contains("--click-test-min") {
+                for variant in ["panel-nonactivating", "panel-plain"] {
+                    let style: NSWindow.StyleMask = variant == "panel-plain" ? [.borderless] : [.borderless, .nonactivatingPanel]
+                    let p = DebugPanel(contentRect: CGRect(x: 300, y: 300, width: 200, height: 100), styleMask: style, backing: .buffered, defer: false)
+                    p.contentView = FirstMouseHostingView(rootView: Button("Teste") { DiagLog.write("MIN BUTTON FIRED \(variant)") }.frame(width: 200, height: 100))
+                    p.orderFrontRegardless(); p.makeKey()
+                    try? await Task.sleep(for: .seconds(0.5))
+                    @MainActor func ev(_ t: NSEvent.EventType) -> NSEvent { NSEvent.mouseEvent(with: t, location: CGPoint(x: 100, y: 50), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: p.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)! }
+                    NSApp.postEvent(ev(.leftMouseUp), atStart: false)
+                    p.sendEvent(ev(.leftMouseDown))
+                    try? await Task.sleep(for: .seconds(0.5))
+                    DiagLog.write("min test \(variant) done key=\(p.isKeyWindow)")
+                    p.orderOut(nil)
+                }
+                NSApp.terminate(nil); return
+            }
+            if CommandLine.arguments.contains("--click-test") {
+                island.suppressAutoCollapse = true
+                islandVM.expand()
+                try? await Task.sleep(for: .seconds(1.5))
+                let host = island.hostView!.bounds
+                // Header row centre (non-flipped window coords) and the three trailing buttons.
+                let y = host.height - islandVM.geometry.topHeight / 2
+                let right = (host.width + islandVM.size.width) / 2 - IslandShape.flare - 18
+                for x in [right - 11 - 60, right - 11 - 30, right - 11] {
+                    islandVM.expand()
+                    try? await Task.sleep(for: .seconds(0.8))
+                    island.debugClick(atPanelPoint: CGPoint(x: x, y: y))
+                    try? await Task.sleep(for: .seconds(0.8))
+                    DiagLog.write("after click mode=\(islandVM.mode)")
+                }
+                // A click in the body (should log a SwiftUI tap).
+                island.debugClick(atPanelPoint: CGPoint(x: host.width / 2, y: host.height - 120))
+                try? await Task.sleep(for: .seconds(1))
+                NSApp.terminate(nil)
+                return
+            }
+            if Demo.isEnabled {
+                for a in Demo.accounts { await model.add(a) }
+                await model.refreshSessions()
+            }
+            if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
+                await runSnapshots(to: CommandLine.arguments[i + 1])
+                return
+            }
+            if model.accounts.isEmpty { showDashboard(page: .accounts) }
+        }
+    }
+
+    public func applicationWillTerminate(_ notification: Notification) { model?.stop() }
+
+    private func wire() {
+        model.onAlert = { [weak self] alert in
+            guard let self else { return }
+            self.director.handle(alert: alert)
+            if self.model.settings.islandNotifications {
+                self.islandVM.present(PeekContent(title: alert.title, message: self.director.bubble?.text ?? alert.message,
+                                                  symbol: alert.kind.symbol, level: self.levelFor(alert), duration: 7))
+            }
+            if self.model.settings.nativeNotifications { self.notifications.post(alert) }
+        }
+        model.onStateChanged = { [weak self] in
+            guard let self else { return }
+            self.director.update(level: self.model.primaryLevel, busySessions: self.model.busySessions)
+            self.updateStatusIcon()
+        }
+        model.onSettingsChanged = { [weak self] s in
+            guard let self else { return }
+            self.director.apply(settings: s.mascot)
+            self.island.applyCollectionBehavior()
+            self.island.reposition()
+            if s.nativeNotifications { self.notifications.requestAuthorization() }
+        }
+        director.onSpeech = { [weak self] line in
+            guard let self, line.category.isAmbient || line.category == .clicked,
+                  self.model.settings.mascot.showBubbleInCompact else { return }
+            self.islandVM.present(PeekContent(title: nil, message: line.text, symbol: nil,
+                                              level: self.model.primaryLevel, duration: line.duration))
+        }
+    }
+
+    private func levelFor(_ alert: IslandAlert) -> UsageLevel {
+        switch alert.kind {
+        case .limitReached: .sleeping
+        case .usage90, .remaining20, .authFailed, .disconnected: .red
+        case .usage80, .weeklyNear, .reset5min, .reset30min: .yellow
+        case .resetCompleted, .lowUsageResetSoon, .agentIdle: .green
+        case .agentWaiting: .yellow
+        }
+    }
+
+    static func migrateSync(_ db: Database) {
+        let sem = DispatchSemaphore(value: 0)
+        Task.detached { try? await db.migrate(); sem.signal() }
+        sem.wait()
+    }
+
+    /// Opens the SQLite database; if it is corrupt, moves it aside and starts fresh (crash recovery).
+    static func openDatabase() -> Database {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("ClaudeIsland", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let path = dir.appendingPathComponent("claudeisland.sqlite").path
+        do {
+            let db = try Database(path: path)
+            let sem = DispatchSemaphore(value: 0)
+            nonisolated(unsafe) var migrationError: Error?
+            Task.detached { do { try await db.migrate() } catch { migrationError = error }; sem.signal() }
+            sem.wait()
+            if let e = migrationError { throw e }
+            return db
+        } catch {
+            Log.db.error("Database unusable (\(String(describing: error), privacy: .public)); recreating")
+            let backup = path + ".corrupt-\(Int(Date().timeIntervalSince1970))"
+            try? FileManager.default.moveItem(atPath: path, toPath: backup)
+            let db = (try? Database(path: path)) ?? (try! Database.inMemory())
+            let sem = DispatchSemaphore(value: 0)
+            Task.detached { try? await db.migrate(); sem.signal() }
+            sem.wait()
+            return db
+        }
+    }
+
+    // MARK: Debug snapshots (`--snapshot <dir>`): renders each island mode + Clawd states to PNG.
+
+    private func runSnapshots(to dir: String) async {
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        island.suppressAutoCollapse = true
+        try? await Task.sleep(for: .seconds(2))
+        func shot(_ name: String) async {
+            try? await Task.sleep(for: .seconds(1.2))
+            guard let view = island.hostView else { return }
+            Snapshot.write(view: view, to: "\(dir)/\(name).png", desktopBackground: Demo.isEnabled)
+        }
+        await shot("1-compact")
+        // Frame-by-frame capture of the open/close animation.
+        if let view = island.hostView {
+            islandVM.expand()
+            for i in 0..<12 {
+                Snapshot.write(view: view, to: "\(dir)/anim-open-\(String(format: "%02d", i)).png")
+                try? await Task.sleep(for: .milliseconds(70))
+            }
+            try? await Task.sleep(for: .seconds(0.6))
+            islandVM.collapse()
+            for i in 0..<8 {
+                Snapshot.write(view: view, to: "\(dir)/anim-close-\(String(format: "%02d", i)).png")
+                try? await Task.sleep(for: .milliseconds(70))
+            }
+        }
+        islandVM.present(PeekContent(title: "80% da sessão usada", message: "Chefe, estamos chegando no limite!",
+                                     symbol: AlertKind.usage80.symbol, level: .yellow, duration: 30))
+        await shot("2-peek")
+        islandVM.expand()
+        await shot("3-expanded")
+        islandVM.collapse()
+        model.emitTestAlert(.agentIdle)
+        await shot("3b-peek-agent")
+        islandVM.collapse()
+        islandVM.present(PeekContent(title: "Abrir sessão", message: "Warp aberto — a sessão está na aba “teste 1”. Clique aqui para eu trocar de aba sozinho.",
+                                     symbol: "arrow.up.forward.app", level: .green, duration: 30, action: .openAccessibilitySettings))
+        await shot("3c-peek-ax")
+        islandVM.collapse(); islandVM.collapse()
+        await shot("3d-compact-after-alert")
+        islandVM.collapse()
+        islandVM.expand()
+        for s in [ClawdState.working, .sleeping, .panic, .happy] {
+            director.preview(s)
+            await shot("4-expanded-\(s.rawValue)")
+        }
+        islandVM.collapse(); islandVM.collapse()
+        showDashboard(page: .dashboard)
+        try? await Task.sleep(for: .seconds(2))
+        if let v = dashboardWindow?.contentView { Snapshot.write(view: v, to: "\(dir)/5-dashboard.png") }
+        for (p, n) in [(DashboardPage.accounts, "6-accounts"), (.history, "7-history"), (.mascot, "8-mascot"), (.settings, "9-settings"), (.sessions, "10-sessions")] {
+            dashboardNav.page = p
+            try? await Task.sleep(for: .seconds(1.5))
+            if let v = dashboardWindow?.contentView { Snapshot.write(view: v, to: "\(dir)/\(n).png") }
+        }
+        NSApp.terminate(nil)
+    }
+
+    // MARK: Status item
+
+    private func setupStatusItem() {
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        updateStatusIcon()
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Expandir ilha", action: #selector(toggleIsland), keyEquivalent: "e").target = self
+        menu.addItem(withTitle: "Abrir dashboard", action: #selector(openDashboardAction), keyEquivalent: "d").target = self
+        menu.addItem(withTitle: "Atualizar agora", action: #selector(refreshAction), keyEquivalent: "r").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Silenciar/ativar Clawd", action: #selector(toggleMute), keyEquivalent: "m").target = self
+        menu.addItem(withTitle: "Ajustes…", action: #selector(openSettings), keyEquivalent: ",").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Sair do Claude Island", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        statusItem.menu = menu
+    }
+
+    private func updateStatusIcon() {
+        guard let button = statusItem?.button else { return }
+        let symbol: String
+        switch model?.primaryLevel ?? .unavailable {
+        case .sleeping: symbol = "moon.zzz.fill"
+        case .red: symbol = "exclamationmark.circle.fill"
+        default: symbol = "sparkle"
+        }
+        button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Claude Island")
+        button.toolTip = "Claude Island — \(model?.primaryLevel.displayName ?? "")"
+    }
+
+    @objc private func toggleIsland() { islandVM.toggle() }
+    @objc private func openDashboardAction() { showDashboard() }
+    @objc private func openSettings() { showDashboard(page: .settings) }
+    @objc private func refreshAction() { Task { await model.refreshAll() } }
+    @objc private func toggleMute() { model.settings.mascot.muted.toggle() }
+
+    // MARK: Dashboard
+
+    func showDashboard(page: DashboardPage? = nil) {
+        if let page { dashboardNav.page = page }
+        islandVM.collapse()
+        if dashboardWindow == nil {
+            let root = DashboardView(model: model, director: director, nav: dashboardNav)
+            let w = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 1040, height: 700),
+                             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                             backing: .buffered, defer: false)
+            w.title = "Claude Island"
+            w.titlebarAppearsTransparent = true
+            w.isReleasedWhenClosed = false
+            w.appearance = NSAppearance(named: .darkAqua)
+            w.contentViewController = NSHostingController(rootView: root)
+            w.setContentSize(CGSize(width: 1040, height: 700))
+            w.center()
+            w.setFrameAutosaveName("ClaudeIslandDashboard")
+            dashboardWindow = w
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        dashboardWindow?.makeKeyAndOrderFront(nil)
+    }
+}
+
+final class DebugPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+}

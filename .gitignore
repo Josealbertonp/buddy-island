@@ -1,0 +1,8 @@
+.build/
+build/
+.swiftpm/
+*.xcodeproj
+.DS_Store
+# Never commit tokens or local credentials
+*.token
+.credentials.json
