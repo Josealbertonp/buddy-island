@@ -25,20 +25,6 @@ struct ParsingTests {
         #expect(throws: ProviderError.self) { try ClaudeSubscriptionProvider.parse(Data("{}".utf8), fetchedAt: Date()) }
     }
 
-    @Test func rateLimitHeaderParsing() throws {
-        let h = [
-            "Anthropic-Ratelimit-Unified-5h-Utilization": "0.42",
-            "anthropic-ratelimit-unified-5h-reset": "1800000000",
-            "anthropic-ratelimit-unified-7d-utilization": "0.9",
-            "anthropic-ratelimit-unified-7d-reset": "1800500000",
-        ]
-        let u = try ClaudeRateLimitHeaderProvider.parse(headers: h, fetchedAt: Date())
-        #expect(u.session?.utilization == 0.42)
-        #expect(u.session?.resetsAt == Date(timeIntervalSince1970: 1_800_000_000))
-        #expect(u.weekly?.utilization == 0.9)
-        #expect(throws: ProviderError.self) { try ClaudeRateLimitHeaderProvider.parse(headers: [:], fetchedAt: Date()) }
-    }
-
     @Test func analyticsMerge() {
         let usage: [[String: Any]] = [
             ["starting_at": "2026-09-03T00:00:00Z", "usage": ["uncached_input_tokens": 100, "output_tokens": 50,

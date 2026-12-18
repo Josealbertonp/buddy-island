@@ -154,6 +154,15 @@ Rules: subscription and API never mix; no data → “unavailable”; nothing is
 - Codex (`CodexLocal`, from openai/codex source): rollouts in `$CODEX_HOME/sessions/YYYY/MM/DD/rollout-*.jsonl`; rate limits from `token_count.rate_limits.primary/secondary` (`used_percent`, `window_minutes`, `resets_at` epoch; legacy `resets_in_seconds` and flat v0.40 fields handled); state from `task_started` vs `task_complete`/`turn_aborted`; title from `session_index.jsonl` or the first `user_message`. A Codex account (auth `localFiles`) is auto-added once if Codex is installed. **Not verified against a real Codex install** (not installed on the dev Mac) — fixtures follow the source.
 - Gemini CLI: no local quota (in-memory only), so limits show as unavailable; titles from `~/.gemini/projects.json` → `tmp/<slug>/chats/session-*.jsonl` (`$set.summary` or first user message).
 
+## Claude limits within Anthropic's terms
+
+- Anthropic's Claude Code legal page reserves subscription OAuth for its own apps and forbids third parties to "collect, store, or intermediate" those tokens or route requests through them. So:
+  - **Removed** the rate-limit-header provider (it made model calls with the subscription token, identifying as Claude Code).
+  - **Default source: Claude Code's status line** (documented): Claude Code pipes `rate_limits.five_hour/seven_day` (`used_percentage`, `resets_at`) to the status-line command. Claude Island registers itself (`ClaudeIsland --statusline`, ~10 ms), stores the numbers per config dir (derived from `transcript_path`) in `~/Library/Application Support/ClaudeIsland/claude-statusline.json` and prints `5h N% · 7d N%`. Install backs up `~/.claude/settings.json`, chains an existing status line, sets `refreshInterval: 60`; the path is re-written if the app moves. Verified live on a Team plan (numbers match the usage endpoint).
+  - Limitation: data refreshes only while a Claude Code session is open (each reply / every 60 s); usage on claude.ai shows up on the next Claude Code reply. Last-known values are shown with their age.
+  - The usage-endpoint reader stays as an **opt-in "login token" mode** with an explicit risk warning.
+  - `.token` (setup-token) accounts: limits unavailable (no compliant source); still used to open Claude Code in that account.
+
 ## Next tasks
 
 - [ ] Use the official logo: save it as `Resources/AppIcon.png` (1024×1024) and run the build.

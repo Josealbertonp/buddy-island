@@ -29,13 +29,15 @@ struct SystemTests {
         func fetchUsage(for account: Account) async throws -> SubscriptionUsage { try r.get() }
     }
 
-    @Test func rateLimitedFallsBackToHeaders() async throws {
-        let fromHeaders = SubscriptionUsage(fetchedAt: Date(), windows: [UsageWindow(kind: .session, utilization: 0.63, resetsAt: nil)])
-        let p = RoutingSubscriptionProvider(oauthUsage: Fixed(r: .failure(.rateLimited(retryAfter: 60))), headers: Fixed(r: .success(fromHeaders)))
-        let u = try await p.fetchUsage(for: Account(name: "x", auth: .claudeCodeOAuth))
-        #expect(u.session?.utilization == 0.63)
-        // Auth failures must NOT fall back (would just fail again and hide the real problem).
-        let q = RoutingSubscriptionProvider(oauthUsage: Fixed(r: .failure(.unauthorized)), headers: Fixed(r: .success(fromHeaders)))
-        await #expect(throws: ProviderError.unauthorized) { try await q.fetchUsage(for: Account(name: "x", auth: .claudeCodeOAuth)) }
+    @Test func routingUsesStatusLineByDefaultAndTokenOnlyWhenChosen() async throws {
+        let fromStatusLine = SubscriptionUsage(fetchedAt: Date(), windows: [UsageWindow(kind: .session, utilization: 0.19, resetsAt: nil)])
+        let fromToken = SubscriptionUsage(fetchedAt: Date(), windows: [UsageWindow(kind: .session, utilization: 0.5, resetsAt: nil)])
+        let acct = Account(name: "x", auth: .claudeCodeOAuth)
+        let official = RoutingSubscriptionProvider(statusLine: Fixed(r: .success(fromStatusLine)), loginToken: Fixed(r: .success(fromToken)), source: { .statusLine })
+        #expect(try await official.fetchUsage(for: acct).session?.utilization == 0.19)
+        let optIn = RoutingSubscriptionProvider(statusLine: Fixed(r: .success(fromStatusLine)), loginToken: Fixed(r: .success(fromToken)), source: { .loginToken })
+        #expect(try await optIn.fetchUsage(for: acct).session?.utilization == 0.5)
+        // .token accounts: never read with the subscription token.
+        await #expect(throws: ProviderError.self) { try await official.fetchUsage(for: Account(name: "t", auth: .tokenFile, tokenFile: "/x.token")) }
     }
 }

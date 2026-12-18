@@ -1,6 +1,13 @@
 import AppKit
 import ClaudeIslandKit
 
+// Claude Code status-line command: read the JSON on stdin, record limits, print one line. Must be fast.
+if CommandLine.arguments.contains(ClaudeStatusLine.flag) {
+    let input = FileHandle.standardInput.readDataToEndOfFile()
+    print(ClaudeStatusLine.handle(stdin: input))
+    exit(0)
+}
+
 if CommandLine.arguments.contains("--self-test") {
     let sem = DispatchSemaphore(value: 0)
     nonisolated(unsafe) var code: Int32 = 0
@@ -26,6 +33,12 @@ if let i = CommandLine.arguments.firstIndex(of: "--open-session"), i + 1 < Comma
         exit(0)
     }
     RunLoop.main.run()
+}
+
+// `--connect-claude-code`: registers this app as Claude Code's status line (same as the Settings button).
+if CommandLine.arguments.contains("--connect-claude-code") {
+    do { try ClaudeStatusLine.install(); print("connected:", ClaudeStatusLine.command); exit(0) }
+    catch { print("failed:", error); exit(1) }
 }
 
 if let i = CommandLine.arguments.firstIndex(of: "--mascot-sheet"), i + 1 < CommandLine.arguments.count {

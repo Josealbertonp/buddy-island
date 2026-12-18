@@ -111,7 +111,7 @@ struct IslandView: View {
     private func perform(_ action: PeekAction) {
         switch action {
         case .openAccessibilitySettings: AXTabFocuser.openSettings()
-        case .installUpdate: vm.onAction?(action)
+        case .installUpdate, .connectClaudeCode: vm.onAction?(action)
         }
         vm.collapse()
     }

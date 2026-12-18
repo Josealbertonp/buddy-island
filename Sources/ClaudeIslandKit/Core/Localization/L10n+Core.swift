@@ -1,6 +1,9 @@
 // pt-BR translations for models and services (Core/*, Services/*).
 extension L10n {
     static let ptCore: [String: String] = [
+        "Waiting for Claude Code: limits appear after its next reply.": "Aguardando o Claude Code: os limites aparecem depois da próxima resposta.",
+        "Connect Claude Island to Claude Code in Settings to read your limits.": "Conecte o Claude Island ao Claude Code nos Ajustes para ver seus limites.",
+        "Limits of .token accounts can't be read within Anthropic's terms.": "Os limites de contas .token não podem ser lidos dentro dos termos da Anthropic.",
         "Needs your input": "Precisa de você",
         "Local session files": "Arquivos de sessão locais",
         "No Codex rate-limit data yet — use Codex once with your ChatGPT plan.": "Ainda sem dados de limite do Codex — use o Codex uma vez com seu plano do ChatGPT.",

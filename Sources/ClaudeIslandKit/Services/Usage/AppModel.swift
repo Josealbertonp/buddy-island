@@ -28,6 +28,7 @@ public final class AppModel {
     public var settings: AppSettings = AppSettings() {
         didSet {
             guard settings != oldValue else { return }
+            ClaudeUsageSource.current = settings.claudeUsageSource
             let s = settings
             Task { try? await settingsRepo.save(s) }
             onSettingsChanged?(s)

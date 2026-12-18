@@ -7,6 +7,7 @@ struct SettingsPage: View {
 
     var body: some View {
         Form {
+            ClaudeUsageSection(model: model)
             UpdatesSection(model: model)
             Section(L("Language")) {
                 Picker(L("Language"), selection: $model.settings.language) {
@@ -222,6 +223,52 @@ struct UpdatesSection: View {
             }
             Text(L("Updates come from GitHub Releases. Downloads are verified (SHA-256 and code signature) before replacing the app."))
                 .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// Settings → Claude usage: official status-line connection (default) or opt-in login token.
+struct ClaudeUsageSection: View {
+    @Bindable var model: AppModel
+    @State private var connected = ClaudeStatusLine.isInstalled()
+    @State private var confirmToken = false
+    @State private var error: String?
+
+    var body: some View {
+        Section(L("Claude usage")) {
+            Picker(L("Source"), selection: Binding(
+                get: { model.settings.claudeUsageSource },
+                set: { v in if v == .loginToken { confirmToken = true } else { model.settings.claudeUsageSource = v } })) {
+                Text(L("Claude Code status line (official)")).tag(ClaudeUsageSource.statusLine)
+                Text(L("Claude Code login token (unofficial)")).tag(ClaudeUsageSource.loginToken)
+            }
+            if model.settings.claudeUsageSource == .statusLine {
+                HStack {
+                    Label(connected ? L("Connected to Claude Code") : L("Not connected"),
+                          systemImage: connected ? "checkmark.circle.fill" : "link")
+                        .foregroundStyle(connected ? .green : .secondary)
+                    Spacer()
+                    Button(connected ? L("Disconnect") : L("Connect to Claude Code")) {
+                        do {
+                            if connected { try ClaudeStatusLine.uninstall() } else { try ClaudeStatusLine.install() }
+                            connected = ClaudeStatusLine.isInstalled(); error = nil
+                            Task { await model.refreshAll() }
+                        } catch { self.error = L("Claude Code settings couldn't be updated.") }
+                    }
+                }
+                Text(L("Claude Code sends your 5-hour and weekly limits to its status line; Claude Island reads them from there and never touches your login. Limits update while Claude Code is open. Your settings are backed up and any existing status line keeps working."))
+                    .font(.caption).foregroundStyle(.secondary)
+            } else {
+                Text(L("Reads Claude Code's login token to call an undocumented usage endpoint. Anthropic's terms reserve subscription credentials for its own apps, so this may break their terms and can stop working at any time."))
+                    .font(.caption).foregroundStyle(.orange)
+            }
+            if let error { Text(error).font(.caption).foregroundStyle(.orange) }
+        }
+        .alert(L("Use your Claude Code login token?"), isPresented: $confirmToken) {
+            Button(L("Use it anyway"), role: .destructive) { model.settings.claudeUsageSource = .loginToken; Task { await model.refreshAll() } }
+            Button(L("Cancel"), role: .cancel) {}
+        } message: {
+            Text(L("This reads the OAuth token Claude Code stored on your Mac to check usage. Anthropic says subscription credentials are only for its own apps, so this may break their terms. Use at your own risk."))
         }
     }
 }

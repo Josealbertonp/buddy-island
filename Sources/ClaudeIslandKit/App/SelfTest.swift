@@ -30,6 +30,7 @@ public enum SelfTest {
             print("  - \(p.tool.displayName) pid \(p.pid) \(p.status ?? "?") cwd=\(p.cwd?.replacingOccurrences(of: NSHomeDirectory(), with: "~") ?? "?") exe=\(p.entrypoint ?? "?")")
         }
 
+        print("• Claude usage via status line: \(ClaudeStatusLine.isInstalled() ? "connected" : "not connected")")
         let provider = RoutingSubscriptionProvider()
         var failures: Int32 = 0
         var accounts = configs.filter(\.hasCredential).map {

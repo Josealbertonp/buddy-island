@@ -88,6 +88,13 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             runEasterEggIfNeeded()
             setupUpdates()
+            ClaudeUsageSource.current = model.settings.claudeUsageSource
+            // If the app moved (e.g. installed into /Applications by an update), fix the status-line path.
+            if ClaudeStatusLine.isInstalled(),
+               ClaudeStatusLine.currentCommand(settings: ClaudeStatusLine.settingsURL) != ClaudeStatusLine.command {
+                try? ClaudeStatusLine.install()
+            }
+            offerClaudeCodeConnectionIfNeeded()
             // QA: `--install-update` checks and installs the latest release without clicking.
             if CommandLine.arguments.contains("--install-update") {
                 await model.updates.check(manual: true)
@@ -155,6 +162,29 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Official Claude limits: register Claude Island as Claude Code's status line (one click, with backup).
+    private func connectClaudeCode() {
+        do {
+            try ClaudeStatusLine.install()
+            islandVM.present(PeekContent(title: L("Connected to Claude Code"),
+                                         message: L("Your limits will appear after Claude Code's next reply."),
+                                         symbol: "checkmark.circle.fill", level: .green, duration: 7))
+            Task { await model.refreshAll() }
+        } catch {
+            islandVM.present(PeekContent(title: L("Couldn't connect"), message: L("Claude Code settings couldn't be updated."),
+                                         symbol: "exclamationmark.triangle.fill", level: .yellow, duration: 7))
+        }
+    }
+
+    /// Offers the official connection once per launch when Claude accounts exist but it isn't set up.
+    private func offerClaudeCodeConnectionIfNeeded() {
+        guard !Demo.isEnabled, model.settings.claudeUsageSource == .statusLine, !ClaudeStatusLine.isInstalled(),
+              model.accounts.contains(where: { $0.aiTool == .claude && $0.auth == .claudeCodeOAuth }) else { return }
+        islandVM.present(PeekContent(title: L("Read your Claude limits"),
+                                     message: L("Connect to Claude Code's status line — the official way, no token access."),
+                                     symbol: "link", level: .green, duration: 14, action: .connectClaudeCode))
+    }
+
     /// GitHub Releases: Clawd announces new versions in the island; "Update" installs in place.
     private func setupUpdates() {
         guard !Demo.isEnabled else { return }
@@ -185,7 +215,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         islandVM.onAction = { [weak self] action in
-            guard let self, action == .installUpdate, let release = self.model.updates.available else { return }
+            guard let self else { return }
+            if action == .connectClaudeCode { self.connectClaudeCode(); return }
+            guard action == .installUpdate, let release = self.model.updates.available else { return }
             self.islandVM.present(PeekContent(title: L("Updating…"), message: L("Downloading %@", release.tag),
                                               symbol: "arrow.down.circle", level: .green, duration: 30))
             Task { await self.model.updates.install(release) }

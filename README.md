@@ -95,8 +95,8 @@ The app is signed locally (ad-hoc). To use it on other Macs, sign it with a Deve
 
 | Data | Source | Notes |
 |---|---|---|
-| Subscription usage (5h / 7d) | `GET api.anthropic.com/api/oauth/usage` with the Claude Code login | **Undocumented.** It's the same endpoint as Claude Code's `/usage` screen and may change |
-| Fallback / `.token` accounts | `anthropic-ratelimit-unified-*` headers from a minimal Haiku call | **Undocumented.** Consumes a tiny fraction of the quota |
+| Claude subscription usage (5h / 7d) | **Claude Code's status line** (official): Claude Code sends `rate_limits` to its status-line command; Claude Island registers itself as that command and never touches your login | Click **Connect to Claude Code** once (your `settings.json` is backed up; an existing status line keeps working). Updates while Claude Code is open |
+| Codex usage (5h / weekly) | Codex CLI's own local session files | No login needed |
 | API usage (tokens and cost) | [Usage & Cost Analytics API](https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api) | Official; requires an Admin API key |
 | Agents | `~/.claude/sessions/*.json` + `ai-title` from the history | Read-only |
 
@@ -109,6 +109,10 @@ When there's no data, the app shows "unavailable". Nothing is simulated, and res
 | Notifications | Native macOS alerts |
 | Automation (Terminal/iTerm) | Select the exact tab when you click "Open" on a session |
 | Accessibility | Select the tab in terminals without AppleScript (Warp, Ghostty…) |
+
+### Anthropic's terms
+
+Anthropic reserves Claude subscription credentials (OAuth) for its own apps. By default Claude Island **never reads your Claude login**: limits come from Claude Code's documented status-line data. An optional *login token* mode (Settings → Claude usage) reads the token to call an undocumented endpoint; it's off by default, shows a warning, and may go against Anthropic's terms — use it at your own risk.
 
 ## Privacy & security
 

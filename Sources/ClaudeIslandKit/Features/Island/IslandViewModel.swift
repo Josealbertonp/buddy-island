@@ -15,11 +15,13 @@ public struct PeekContent: Equatable, Sendable {
 public enum PeekAction: Equatable, Sendable {
     case openAccessibilitySettings
     case installUpdate
+    case connectClaudeCode
 
     public var label: String {
         switch self {
         case .openAccessibilitySettings: L("Allow")
         case .installUpdate: L("Update")
+        case .connectClaudeCode: L("Connect")
         }
     }
 }

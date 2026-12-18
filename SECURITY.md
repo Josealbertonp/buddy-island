@@ -26,7 +26,7 @@ We are especially interested in:
 
 ## Design guarantees
 
-- Tokens are read only at query time and are never copied, logged or refreshed.
+- By default no Claude credential is read at all (limits come from Claude Code's status line). In the opt-in login-token mode, the token is read only at query time and is never copied, logged or refreshed.
 - "End session" only sends a signal if the PID still belongs to a `claude` process, which protects against PID reuse.
 - There is no telemetry. The app only talks to `api.anthropic.com` (usage) and, for updates, `api.github.com` / `github.com` (can be turned off in Settings → Updates).
 - Updates are verified before installing: SHA-256 from the release's `SHA256SUMS.txt`, code signature (`codesign --verify`) and bundle identifier.
