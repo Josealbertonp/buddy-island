@@ -87,6 +87,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
                 await model.refreshSessions()
             }
             runEasterEggIfNeeded()
+            setupUpdates()
             if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
                 await runSnapshots(to: CommandLine.arguments[i + 1])
                 return
@@ -124,6 +125,11 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             self.island.applyCollectionBehavior()
             self.island.reposition()
             if s.nativeNotifications { self.notifications.requestAuthorization() }
+            if s.autoCheckUpdates && !Demo.isEnabled {
+                self.model.updates.startAutomaticChecks { [weak self] in self?.model.settings.skippedUpdateVersion }
+            } else {
+                self.model.updates.stopAutomaticChecks()
+            }
         }
         director.onSpeech = { [weak self] line in
             guard let self, line.category.isAmbient || line.category == .clicked,
@@ -140,6 +146,46 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         case .usage80, .weeklyNear, .reset5min, .reset30min: .yellow
         case .resetCompleted, .lowUsageResetSoon, .agentIdle: .green
         case .agentWaiting: .yellow
+        }
+    }
+
+    /// GitHub Releases: Clawd announces new versions in the island; "Update" installs in place.
+    private func setupUpdates() {
+        guard !Demo.isEnabled else { return }
+        let updates = model.updates
+        updates.onAvailable = { [weak self] release in
+            guard let self else { return }
+            let now = Date()
+            let s = self.model.settings
+            switch UpdateNotice.decide(version: release.version, firstSeenVersion: s.updateFirstSeenVersion,
+                                       firstSeenAt: s.updateFirstSeenAt, lastReminderAt: s.updateLastReminderAt, now: now) {
+            case .announce:
+                self.model.settings.updateFirstSeenVersion = release.version
+                self.model.settings.updateFirstSeenAt = now
+                self.islandVM.present(PeekContent(title: L("New version %@ available", release.tag),
+                                                  message: L("Click to update Claude Island. It restarts by itself."),
+                                                  symbol: "arrow.down.circle.fill", level: .green, duration: 12,
+                                                  action: .installUpdate))
+            case .remind:
+                // Available for 2+ days: Clawd nudges again (at most once a day).
+                self.model.settings.updateLastReminderAt = now
+                let line = L("Boss, version %@ has been waiting for 2 days! Shall we update?", release.tag)
+                self.director.celebrate(line)
+                self.islandVM.present(PeekContent(title: L("Update pending"), message: line,
+                                                  symbol: "arrow.down.circle.fill", level: .yellow, duration: 14,
+                                                  action: .installUpdate))
+            case .none:
+                break
+            }
+        }
+        islandVM.onAction = { [weak self] action in
+            guard let self, action == .installUpdate, let release = self.model.updates.available else { return }
+            self.islandVM.present(PeekContent(title: L("Updating…"), message: L("Downloading %@", release.tag),
+                                              symbol: "arrow.down.circle", level: .green, duration: 30))
+            Task { await self.model.updates.install(release) }
+        }
+        if model.settings.autoCheckUpdates {
+            updates.startAutomaticChecks { [weak self] in self?.model.settings.skippedUpdateVersion }
         }
     }
 
@@ -275,6 +321,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(withTitle: L("Expand island"), action: #selector(toggleIsland), keyEquivalent: "e").target = self
         menu.addItem(withTitle: L("Open dashboard"), action: #selector(openDashboardAction), keyEquivalent: "d").target = self
         menu.addItem(withTitle: L("Refresh now"), action: #selector(refreshAction), keyEquivalent: "r").target = self
+        menu.addItem(withTitle: L("Check for updates…"), action: #selector(checkUpdatesAction), keyEquivalent: "u").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: L("Mute/unmute Clawd"), action: #selector(toggleMute), keyEquivalent: "m").target = self
         menu.addItem(withTitle: L("Settings…"), action: #selector(openSettings), keyEquivalent: ",").target = self
@@ -298,6 +345,22 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func toggleIsland() { islandVM.toggle() }
     @objc private func openDashboardAction() { showDashboard() }
     @objc private func openSettings() { showDashboard(page: .settings) }
+    @objc private func checkUpdatesAction() {
+        Task {
+            await model.updates.check(manual: true)
+            switch model.updates.state {
+            case .available: break   // onAvailable shows it in the island
+            case .upToDate:
+                islandVM.present(PeekContent(title: L("Updates"), message: L("You're up to date."),
+                                             symbol: "checkmark.circle.fill", level: .green, duration: 5))
+            case .failed(let m):
+                islandVM.present(PeekContent(title: L("Updates"), message: m, symbol: "exclamationmark.triangle.fill",
+                                             level: .yellow, duration: 6))
+            default: break
+            }
+        }
+    }
+
     @objc private func refreshAction() { Task { await model.refreshAll() } }
     @objc private func toggleMute() { model.settings.mascot.muted.toggle() }
 

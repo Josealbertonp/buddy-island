@@ -14,9 +14,13 @@ public struct PeekContent: Equatable, Sendable {
 
 public enum PeekAction: Equatable, Sendable {
     case openAccessibilitySettings
+    case installUpdate
 
     public var label: String {
-        switch self { case .openAccessibilitySettings: L("Allow") }
+        switch self {
+        case .openAccessibilitySettings: L("Allow")
+        case .installUpdate: L("Update")
+        }
     }
 }
 
@@ -31,6 +35,8 @@ public final class IslandViewModel {
     @ObservationIgnored private var peekTask: Task<Void, Never>?
     @ObservationIgnored private var queue: [PeekContent] = []
     @ObservationIgnored public var onModeChange: ((IslandMode) -> Void)?
+    /// Handles peek actions that need app-level services (e.g. installing an update).
+    @ObservationIgnored public var onAction: ((PeekAction) -> Void)?
 
     public init(geometry: NotchGeometry) {
         self.geometry = geometry

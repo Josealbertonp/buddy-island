@@ -7,6 +7,7 @@ struct SettingsPage: View {
 
     var body: some View {
         Form {
+            UpdatesSection(model: model)
             Section(L("Language")) {
                 Picker(L("Language"), selection: $model.settings.language) {
                     ForEach(AppLanguage.allCases, id: \.self) { Text($0.displayName).tag($0) }
@@ -175,6 +176,43 @@ struct MascotSettingsPage: View {
             }
             .formStyle(.grouped)
             .scrollDisabled(true)
+        }
+    }
+}
+
+/// Settings → Updates: current version, check now, install, skip, automatic checks.
+struct UpdatesSection: View {
+    @Bindable var model: AppModel
+
+    var body: some View {
+        let updates = model.updates
+        Section(L("Updates")) {
+            LabeledContent(L("Current version"), value: AppInfo.version)
+            Toggle(L("Check for updates automatically"), isOn: $model.settings.autoCheckUpdates)
+            HStack {
+                switch updates.state {
+                case .checking: ProgressView().controlSize(.small); Text(L("Checking…"))
+                case .upToDate: Label(L("You're up to date."), systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                case .available(let r): Label(L("Version %@ is available.", r.tag), systemImage: "arrow.down.circle.fill").foregroundStyle(.green)
+                case .downloading: ProgressView().controlSize(.small); Text(L("Downloading…"))
+                case .installing: ProgressView().controlSize(.small); Text(L("Installing…"))
+                case .failed(let m): Text(m).foregroundStyle(.orange)
+                case .idle: Text(updates.lastChecked.map { L("Last checked %@", $0.relativeDescription) } ?? L("Not checked yet"))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                if let r = updates.available {
+                    Button(L("Skip this version")) { model.settings.skippedUpdateVersion = r.version; Task { await updates.check(manual: false, skipped: r.version) } }
+                    Button(L("Release notes")) { NSWorkspace.shared.open(r.page) }
+                    Button(AppInfo.canSelfUpdate ? L("Install and restart") : L("Download")) { Task { await updates.install(r) } }
+                        .buttonStyle(.borderedProminent)
+                } else {
+                    Button(L("Check now")) { Task { await updates.check(manual: true) } }
+                        .disabled(updates.state == .checking)
+                }
+            }
+            Text(L("Updates come from GitHub Releases. Downloads are verified (SHA-256 and code signature) before replacing the app."))
+                .font(.caption).foregroundStyle(.secondary)
         }
     }
 }

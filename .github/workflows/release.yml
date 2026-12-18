@@ -120,6 +120,8 @@ jobs:
              or open **System Settings → Privacy & Security → Open Anyway**.
 
           Requires macOS 14+ on a Mac with Apple Silicon. Unofficial project, not affiliated with Anthropic.
+
+          Already using Claude Island 0.2.0 or later? It updates itself — just click **Update** in the island.
           MD
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then

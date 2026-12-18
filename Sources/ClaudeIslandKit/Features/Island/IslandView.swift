@@ -111,6 +111,7 @@ struct IslandView: View {
     private func perform(_ action: PeekAction) {
         switch action {
         case .openAccessibilitySettings: AXTabFocuser.openSettings()
+        case .installUpdate: vm.onAction?(action)
         }
         vm.collapse()
     }
@@ -266,6 +267,12 @@ struct IslandView: View {
             LevelDot(color: Theme.color(model.primaryLevel), size: 6)
             Text("Claude Island").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
             Spacer()
+            if let release = model.updates.available {
+                Button { vm.onAction?(.installUpdate) } label: {
+                    Image(systemName: "arrow.down.circle.fill").foregroundStyle(Theme.color(.green))
+                }
+                .help(L("Install %@", release.tag))
+            }
             Button { DiagLog.write("button refresh"); Task { await model.refreshAll() } } label: {
                 Image(systemName: "arrow.clockwise")
                     .rotationEffect(.degrees(model.isRefreshing ? 360 : 0))

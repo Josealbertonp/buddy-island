@@ -138,6 +138,13 @@ Rules: subscription and API never mix; no data → “unavailable”; nothing is
 - Claude Code also reports a `waiting` status (blocked on the user); it now counts as "waiting for you".
 - QA: `ClaudeIsland --open-session <pid>`.
 
+## In-app updates
+
+- `UpdateController` checks `api.github.com/repos/Josealbertonp/claude-island/releases/latest` 20 s after launch and then every 24 h (toggle in Settings → Updates; manual "Check for updates…" in the menu bar and Settings).
+- `UpdateNotice.decide`: announce the first time a version is seen; if still not installed after 2 days, Clawd reminds in the island at most once a day; "Skip this version" silences it.
+- Install: download the release zip with URLSession (no quarantine attribute → no Gatekeeper prompt for updates), verify SHA-256 against `SHA256SUMS.txt`, `ditto -x`, check bundle id + `codesign --verify --deep --strict`, move the old app to the Trash, move the new one in place and relaunch. Falls back to opening the release page when the app can't replace itself (not an .app / not writable).
+- Verified against the real v0.1.0 release assets (checksum, unzip, signature, bundle id).
+
 ## Next tasks
 
 - [ ] Use the official logo: save it as `Resources/AppIcon.png` (1024×1024) and run the build.

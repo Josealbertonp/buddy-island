@@ -35,6 +35,8 @@ public final class AppModel {
     }
 
     /// Hooks for the UI layer (island, mascot, notifications).
+    /// GitHub Releases update checker/installer.
+    @ObservationIgnored public let updates = UpdateController()
     @ObservationIgnored public var onAlert: ((IslandAlert) -> Void)?
     @ObservationIgnored public var onSettingsChanged: ((AppSettings) -> Void)?
     @ObservationIgnored public var onStateChanged: (() -> Void)?

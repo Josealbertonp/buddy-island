@@ -61,6 +61,14 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var easterEggShown: Bool = false
     /// Interface language (System follows macOS).
     public var language: AppLanguage = .system
+    /// Check GitHub Releases for new versions (every 6 h).
+    public var autoCheckUpdates: Bool = true
+    /// Version the user chose to skip.
+    public var skippedUpdateVersion: String?
+    /// First time the current pending update was seen, and the last island reminder.
+    public var updateFirstSeenVersion: String?
+    public var updateFirstSeenAt: Date?
+    public var updateLastReminderAt: Date?
     public var mascot: MascotSettings = .init()
 
     public init() {}
@@ -84,6 +92,11 @@ public struct AppSettings: Codable, Hashable, Sendable {
         agentReminderMinutes = (try? c.decode([Int].self, forKey: .agentReminderMinutes)) ?? d.agentReminderMinutes
         easterEggShown = (try? c.decode(Bool.self, forKey: .easterEggShown)) ?? d.easterEggShown
         language = (try? c.decode(AppLanguage.self, forKey: .language)) ?? d.language
+        autoCheckUpdates = (try? c.decode(Bool.self, forKey: .autoCheckUpdates)) ?? d.autoCheckUpdates
+        skippedUpdateVersion = try? c.decode(String.self, forKey: .skippedUpdateVersion)
+        updateFirstSeenVersion = try? c.decode(String.self, forKey: .updateFirstSeenVersion)
+        updateFirstSeenAt = try? c.decode(Date.self, forKey: .updateFirstSeenAt)
+        updateLastReminderAt = try? c.decode(Date.self, forKey: .updateLastReminderAt)
         mascot = (try? c.decode(MascotSettings.self, forKey: .mascot)) ?? d.mascot
     }
 }

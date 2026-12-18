@@ -63,6 +63,10 @@ The interface is available in **English** and **Brazilian Portuguese** — inclu
 
 Want to add a language? See [CONTRIBUTING.md](CONTRIBUTING.md#localization).
 
+### Updates
+
+Claude Island checks GitHub Releases once a day. When a new version is out, Clawd announces it in the island with an **Update** button: the app downloads it, verifies it (SHA-256 + code signature) and restarts by itself. If you haven't updated after 2 days, Clawd reminds you (at most once a day). You can also use **Check for updates…** in the menu bar, or **Settings → Updates** (where you can turn automatic checks off or skip a version).
+
 ## Requirements
 
 - macOS 14 Sonoma or later (designed for MacBooks with a notch, but also works on displays without one)

@@ -2,6 +2,8 @@
 extension L10n {
     static let ptCore: [String: String] = [
         "Needs your input": "Precisa de você",
+        "Couldn't check for updates.": "Não foi possível verificar atualizações.",
+        "Update failed. Opening the release page…": "A atualização falhou. Abrindo a página da versão…",
         // AlertKind.displayName
         "80% used": "80% de consumo",
         "90% used": "90% de consumo",

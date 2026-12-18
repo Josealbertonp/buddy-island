@@ -21,10 +21,12 @@ We are especially interested in:
 - leaking of tokens or API keys (logs, UI, files, network);
 - unintended writes or changes to Claude Code files;
 - unintended command execution, for example in the session "Open" and "End" actions or in the generated `.command` scripts;
-- sending data to services other than `api.anthropic.com`.
+- sending data to services other than `api.anthropic.com` (usage) and GitHub (update checks);
+- tampering with the in-app updater (download, checksum or signature verification, app replacement).
 
 ## Design guarantees
 
 - Tokens are read only at query time and are never copied, logged or refreshed.
 - "End session" only sends a signal if the PID still belongs to a `claude` process, which protects against PID reuse.
-- There is no telemetry. The app only communicates with `api.anthropic.com`.
+- There is no telemetry. The app only talks to `api.anthropic.com` (usage) and, for updates, `api.github.com` / `github.com` (can be turned off in Settings → Updates).
+- Updates are verified before installing: SHA-256 from the release's `SHA256SUMS.txt`, code signature (`codesign --verify`) and bundle identifier.
