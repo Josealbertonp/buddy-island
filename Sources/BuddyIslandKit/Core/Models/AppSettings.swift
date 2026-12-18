@@ -73,8 +73,6 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var updateLastReminderAt: Date?
     /// Tools whose account was auto-created once (so a removed account isn't re-added).
     public var autoImportedTools: Set<AITool> = []
-    /// Where Claude limits come from (status line by default — see ClaudeUsageSource).
-    public var claudeUsageSource: ClaudeUsageSource = .statusLine
     public var mascot: MascotSettings = .init()
 
     public init() {}
@@ -104,7 +102,6 @@ public struct AppSettings: Codable, Hashable, Sendable {
         updateFirstSeenAt = try? c.decode(Date.self, forKey: .updateFirstSeenAt)
         updateLastReminderAt = try? c.decode(Date.self, forKey: .updateLastReminderAt)
         autoImportedTools = (try? c.decode(Set<AITool>.self, forKey: .autoImportedTools)) ?? d.autoImportedTools
-        claudeUsageSource = (try? c.decode(ClaudeUsageSource.self, forKey: .claudeUsageSource)) ?? d.claudeUsageSource
         mascot = (try? c.decode(MascotSettings.self, forKey: .mascot)) ?? d.mascot
     }
 }

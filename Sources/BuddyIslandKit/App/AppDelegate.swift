@@ -92,7 +92,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             runEasterEggIfNeeded()
             setupUpdates()
-            ClaudeUsageSource.current = model.settings.claudeUsageSource
             // If the app moved (e.g. installed into /Applications by an update), fix the status-line path.
             if ClaudeStatusLine.isInstalled(),
                ClaudeStatusLine.currentCommand(settings: ClaudeStatusLine.settingsURL) != ClaudeStatusLine.command {
@@ -182,7 +181,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Offers the official connection once per launch when Claude accounts exist but it isn't set up.
     private func offerClaudeCodeConnectionIfNeeded() {
-        guard !Demo.isEnabled, model.settings.claudeUsageSource == .statusLine, !ClaudeStatusLine.isInstalled(),
+        guard !Demo.isEnabled, !ClaudeStatusLine.isInstalled(),
               model.accounts.contains(where: { $0.aiTool == .claude && $0.auth == .claudeCodeOAuth }) else { return }
         islandVM.present(PeekContent(title: L("Read your Claude limits"),
                                      message: L("Connect to Claude Code's status line — the official way, no token access."),

@@ -206,7 +206,7 @@ struct AccountEditor: View {
             let home = FileManager.default.homeDirectoryForCurrentUser.path
             let dir = configDir.isEmpty ? home + "/.claude" : expand(configDir)
             a.configDir = dir
-            a.keychainService = ClaudeCodeCredentialReader.keychainService(forConfigDir: dir, isDefault: dir == home + "/.claude")
+            a.keychainService = ClaudeCodeKeychain.service(forConfigDir: dir, isDefault: dir == home + "/.claude")
         }
         let key = apiKey
         Task {

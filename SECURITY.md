@@ -1,6 +1,6 @@
 # Security policy
 
-Buddy Island reads local Claude Code credentials (OAuth in the Keychain, `.token` files) and stores Admin API keys in the Keychain. That's why we take vulnerabilities seriously.
+Buddy Island runs next to your Claude Code logins (it never reads them, but it detects which accounts exist and can open Claude Code in them) and stores Admin API keys in the Keychain. That's why we take vulnerabilities seriously.
 
 ## How to report
 
@@ -26,7 +26,7 @@ We are especially interested in:
 
 ## Design guarantees
 
-- By default no Claude credential is read at all (limits come from Claude Code's status line). In the opt-in login-token mode, the token is read only at query time and is never copied, logged or refreshed.
+- Claude Code's OAuth login is never read, copied, logged or refreshed. Limits come only from Claude Code's status-line data. Accounts are discovered from Keychain item *names* and config files, never their secrets.
 - "End session" only sends a signal if the PID still belongs to a `claude` process, which protects against PID reuse.
-- There is no telemetry. The app only talks to `api.anthropic.com` (usage) and, for updates, `api.github.com` / `github.com` (can be turned off in Settings → Updates).
+- There is no telemetry. The app only talks to `api.anthropic.com` (usage analytics, only for accounts you add with an Admin API key) and, for updates, `api.github.com` / `github.com` (can be turned off in Settings → Updates).
 - Updates are verified before installing: SHA-256 from the release's `SHA256SUMS.txt`, code signature (`codesign --verify`) and bundle identifier.

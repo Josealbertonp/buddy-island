@@ -65,9 +65,8 @@ open "build/Buddy Island.app"
 
 | Provider | Source | Status | Cost |
 |---|---|---|---|
-| `ClaudeSubscriptionProvider` | `GET api.anthropic.com/api/oauth/usage` with Claude Code's OAuth token | ⚠️ **Undocumented** — same endpoint as Claude Code's `/usage` screen | Free |
-| `ClaudeRateLimitHeaderProvider` | `anthropic-ratelimit-unified-{5h,7d}-{utilization,reset}` headers from a minimal call to `/v1/messages` (Haiku, 1 token) | ⚠️ **Undocumented** — technique from a multi-account zsh workflow | Uses a tiny bit of quota; cache ≥ 60 s |
-| `RoutingSubscriptionProvider` | Claude Code login → usage endpoint; if its format changes → headers. `.token` file → headers. | — | — |
+| `ClaudeStatusLineUsageProvider` | `rate_limits` that Claude Code pipes to its status-line command (`BuddyIsland --statusline`) | Official (documented status-line JSON) | Free |
+| `RoutingSubscriptionProvider` | Claude accounts → status line; Codex → local session files; `.token` accounts → unavailable | — | — |
 | `ClaudeAPIProvider` | Usage & Cost Analytics API (beta, documented): `/v1/organizations/analytics/usage` and `/cost` | Official | Free; requires an Admin API key |
 | `ClaudeAccountDiscoveryProvider` | Local files + Keychain attributes | Read-only | — |
 
@@ -160,7 +159,7 @@ Rules: subscription and API never mix; no data → “unavailable”; nothing is
   - **Removed** the rate-limit-header provider (it made model calls with the subscription token, identifying as Claude Code).
   - **Default source: Claude Code's status line** (documented): Claude Code pipes `rate_limits.five_hour/seven_day` (`used_percentage`, `resets_at`) to the status-line command. Buddy Island registers itself (`BuddyIsland --statusline`, ~10 ms), stores the numbers per config dir (derived from `transcript_path`) in `~/Library/Application Support/BuddyIsland/claude-statusline.json` and prints `5h N% · 7d N%`. Install backs up `~/.claude/settings.json`, chains an existing status line, sets `refreshInterval: 60`; the path is re-written if the app moves. Verified live on a Team plan (numbers match the usage endpoint).
   - Limitation: data refreshes only while a Claude Code session is open (each reply / every 60 s); usage on claude.ai shows up on the next Claude Code reply. Last-known values are shown with their age.
-  - The usage-endpoint reader stays as an **opt-in "login token" mode** with an explicit risk warning.
+  - The opt-in "login token" mode (usage endpoint) was **removed** too: the app no longer reads Claude Code's OAuth token at all (`ClaudeSubscriptionProvider`, `ClaudeOAuthCredential` and the Keychain reader are gone; `ClaudeCodeKeychain` only knows item names, to discover accounts).
   - `.token` (setup-token) accounts: limits unavailable (no compliant source); still used to open Claude Code in that account.
 
 ## Rename: Claude Island → Buddy Island, Clawd → Bu

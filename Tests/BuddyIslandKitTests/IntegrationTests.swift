@@ -4,27 +4,6 @@ import Testing
 
 @Suite("Provider parsing")
 struct ParsingTests {
-    @Test func oauthUsageParsing() throws {
-        let json = """
-        {"five_hour":{"utilization":42.0,"resets_at":"2026-12-18T15:00:00.123456+00:00"},
-         "seven_day":{"utilization":7,"resets_at":"2026-12-24T22:00:00Z"},
-         "seven_day_opus":{"utilization":0,"resets_at":null},
-         "extra_usage":{"is_enabled":false}}
-        """
-        let u = try ClaudeSubscriptionProvider.parse(Data(json.utf8), fetchedAt: Date())
-        #expect(u.session?.utilization == 0.42)
-        #expect(u.weekly?.utilization == 0.07)
-        #expect(u.window(.weeklyModel("opus"))?.resetsAt == nil)  // never invented
-        #expect(u.windows.count == 3)                              // extra_usage ignored
-        #expect(u.session?.resetsAt != nil)
-        #expect(u.windows.first?.kind == .session)
-    }
-
-    @Test func oauthUsageRejectsGarbage() {
-        #expect(throws: ProviderError.self) { try ClaudeSubscriptionProvider.parse(Data("[]".utf8), fetchedAt: Date()) }
-        #expect(throws: ProviderError.self) { try ClaudeSubscriptionProvider.parse(Data("{}".utf8), fetchedAt: Date()) }
-    }
-
     @Test func analyticsMerge() {
         let usage: [[String: Any]] = [
             ["starting_at": "2026-09-03T00:00:00Z", "usage": ["uncached_input_tokens": 100, "output_tokens": 50,
@@ -45,15 +24,6 @@ struct ParsingTests {
         #expect(api.totalOutput == 54)
     }
 
-    @Test func credentialParsingNeverLeaksToken() {
-        let json = #"{"claudeAiOauth":{"accessToken":"sk-ant-oat01-SECRET","expiresAt":4102444800000,"subscriptionType":"max"}}"#
-        let c = ClaudeOAuthCredential.parse(Data(json.utf8))
-        #expect(c?.subscriptionType == "max")
-        #expect(c?.isExpired == false)
-        #expect(!(c.map { "\($0)" } ?? "").contains("SECRET"))
-        #expect(!(c.map { String(reflecting: $0) } ?? "").contains("SECRET"))
-    }
-
     @Test func logRedaction() {
         let s = Log.redact(#"Authorization: Bearer abc.def-123 key sk-ant-api03-XYZ {"accessToken": "tok"}"#)
         #expect(!s.contains("abc.def"))
@@ -69,8 +39,8 @@ struct ParsingTests {
     }
 
     @Test func keychainServiceNaming() {
-        #expect(ClaudeCodeCredentialReader.keychainService(forConfigDir: "/x", isDefault: true) == "Claude Code-credentials")
-        let custom = ClaudeCodeCredentialReader.keychainService(forConfigDir: "/Users/a/.claude-work", isDefault: false)
+        #expect(ClaudeCodeKeychain.service(forConfigDir: "/x", isDefault: true) == "Claude Code-credentials")
+        let custom = ClaudeCodeKeychain.service(forConfigDir: "/Users/a/.claude-work", isDefault: false)
         #expect(custom.hasPrefix("Claude Code-credentials-"))
         #expect(custom.count == "Claude Code-credentials-".count + 8)
     }
@@ -209,7 +179,7 @@ struct DiscoveryTests {
         let home = try makeHome()
         defer { try? FileManager.default.removeItem(at: home) }
         let workDir = home.appendingPathComponent(".claude-work").standardizedFileURL.path
-        let workService = ClaudeCodeCredentialReader.keychainService(forConfigDir: workDir, isDefault: false)
+        let workService = ClaudeCodeKeychain.service(forConfigDir: workDir, isDefault: false)
         let p = ClaudeAccountDiscoveryProvider(home: home, environment: [:],
                                                keychainServices: { ["Claude Code-credentials", workService] })
         let configs = await p.discoverConfigs(extraDirs: [])

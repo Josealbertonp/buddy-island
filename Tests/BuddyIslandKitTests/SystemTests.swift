@@ -29,15 +29,11 @@ struct SystemTests {
         func fetchUsage(for account: Account) async throws -> SubscriptionUsage { try r.get() }
     }
 
-    @Test func routingUsesStatusLineByDefaultAndTokenOnlyWhenChosen() async throws {
+    @Test func claudeLimitsComeOnlyFromTheStatusLine() async throws {
         let fromStatusLine = SubscriptionUsage(fetchedAt: Date(), windows: [UsageWindow(kind: .session, utilization: 0.19, resetsAt: nil)])
-        let fromToken = SubscriptionUsage(fetchedAt: Date(), windows: [UsageWindow(kind: .session, utilization: 0.5, resetsAt: nil)])
-        let acct = Account(name: "x", auth: .claudeCodeOAuth)
-        let official = RoutingSubscriptionProvider(statusLine: Fixed(r: .success(fromStatusLine)), loginToken: Fixed(r: .success(fromToken)), source: { .statusLine })
-        #expect(try await official.fetchUsage(for: acct).session?.utilization == 0.19)
-        let optIn = RoutingSubscriptionProvider(statusLine: Fixed(r: .success(fromStatusLine)), loginToken: Fixed(r: .success(fromToken)), source: { .loginToken })
-        #expect(try await optIn.fetchUsage(for: acct).session?.utilization == 0.5)
-        // .token accounts: never read with the subscription token.
-        await #expect(throws: ProviderError.self) { try await official.fetchUsage(for: Account(name: "t", auth: .tokenFile, tokenFile: "/x.token")) }
+        let router = RoutingSubscriptionProvider(statusLine: Fixed(r: .success(fromStatusLine)))
+        #expect(try await router.fetchUsage(for: Account(name: "x", auth: .claudeCodeOAuth)).session?.utilization == 0.19)
+        // .token accounts: no compliant source, so no usage.
+        await #expect(throws: ProviderError.self) { try await router.fetchUsage(for: Account(name: "t", auth: .tokenFile, tokenFile: "/x.token")) }
     }
 }

@@ -111,7 +111,7 @@ When there's no data, the app shows "unavailable". Nothing is simulated, and res
 
 ### Anthropic's terms
 
-Anthropic reserves Claude subscription credentials (OAuth) for its own apps. By default Buddy Island **never reads your Claude login**: limits come from Claude Code's documented status-line data. An optional *login token* mode (Settings → Claude usage) reads the token to call an undocumented endpoint; it's off by default, shows a warning, and may go against Anthropic's terms — use it at your own risk.
+Anthropic reserves Claude subscription credentials (OAuth) for its own apps. Buddy Island **never reads your Claude login**: limits come only from the data Claude Code sends to its status line, a documented Claude Code feature. That's why they refresh while Claude Code is open.
 
 ## Privacy & security
 

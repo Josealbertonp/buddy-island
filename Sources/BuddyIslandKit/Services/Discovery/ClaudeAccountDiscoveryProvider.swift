@@ -13,7 +13,7 @@ public struct ClaudeAccountDiscoveryProvider: AccountDiscoveryProviding {
         home: URL = FileManager.default.homeDirectoryForCurrentUser,
         environment: [String: String] = ProcessInfo.processInfo.environment,
         keychainServices: @escaping @Sendable () -> [String] = {
-            KeychainStore.genericPasswordServices(withPrefix: ClaudeCodeCredentialReader.baseService)
+            KeychainStore.genericPasswordServices(withPrefix: ClaudeCodeKeychain.baseService)
         }
     ) {
         self.home = home
@@ -56,7 +56,7 @@ public struct ClaudeAccountDiscoveryProvider: AccountDiscoveryProviding {
             let profile = isDefault ? home.appendingPathComponent(".claude.json").path
                                     : URL(fileURLWithPath: dir).appendingPathComponent(".claude.json").path
             let credFile = URL(fileURLWithPath: dir).appendingPathComponent(".credentials.json").path
-            let service = ClaudeCodeCredentialReader.keychainService(forConfigDir: dir, isDefault: isDefault)
+            let service = ClaudeCodeKeychain.service(forConfigDir: dir, isDefault: isDefault)
             guard fm.fileExists(atPath: dir) || fm.fileExists(atPath: profile) else { continue }
 
             let oauth = Self.readOAuthAccount(profilePath: profile)
