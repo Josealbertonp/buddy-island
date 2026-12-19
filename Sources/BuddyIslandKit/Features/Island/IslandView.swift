@@ -258,7 +258,7 @@ struct IslandView: View {
         case .worried: L("%@ is worried", director.tool.mascotName)
         case .happy: L("%@ is happy", director.tool.mascotName)
         default: model.activeSessions.isEmpty ? L("No active sessions")
-            : model.activeSessions.count == 1 ? L("1 Claude Code session") : L("%@ Claude Code sessions", "\(model.activeSessions.count)")
+            : model.activeSessions.count == 1 ? L("1 active session") : L("%@ active sessions", "\(model.activeSessions.count)")
         }
     }
 
