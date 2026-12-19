@@ -17,7 +17,7 @@
 Buddy Island is a **100% native** app (Swift 6, SwiftUI, AppKit and SpriteKit, no Electron) that turns the notch area into an interactive island:
 
 - **Usage limits:** 5-hour session and weekly limit across multiple accounts (Pro, Max, Team, Enterprise), with a countdown to the reset.
-- **Multiple AIs:** Claude Code, OpenAI Codex CLI, Gemini CLI and Cursor's agent. The island follows the AI you're using right now — Bu, the mascot, changes colour to match it and the usage ring follows that AI. Codex's 5-hour and weekly limits are read from its local session files, with no extra login.
+- **Multiple AIs:** Claude Code, OpenAI Codex CLI, Gemini CLI and Cursor's agent CLI (`cursor-agent`, now also shipped as `grok`). Cursor keeps no usage limits on your Mac, so it shows its agents but no limit bars. The island follows the AI you're using right now — Bu, the mascot, changes colour to match it and the usage ring follows that AI. Codex's 5-hour and weekly limits are read from its local session files, with no extra login.
 - **Claude Code agents:** a live list with each conversation's title and how long each one has been working or waiting, an alert when an agent finishes, and shortcuts to open or end the session.
 - **Bu:** a pixel-art mascot that reacts to real usage. It works on its laptop, gets worried, panics, sleeps when the limit runs out and wakes up at the reset, with more than 150 lines across 3 personalities.
 - **System:** RAM, CPU and memory used by Claude Code sessions.

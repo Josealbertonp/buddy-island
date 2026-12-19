@@ -3,6 +3,7 @@ extension L10n {
     static let ptCore: [String: String] = [
         "Waiting for Claude Code: limits appear after its next reply.": "Aguardando o Claude Code: os limites aparecem depois da próxima resposta.",
         "Connect Buddy Island to Claude Code in Settings to read your limits.": "Conecte o Buddy Island ao Claude Code nos Ajustes para ver seus limites.",
+        "Cursor doesn't keep usage limits on your Mac, so only its agents are shown.": "O Cursor não guarda limites de uso no seu Mac, então só os agentes dele aparecem.",
         "Limits of .token accounts can't be read within Anthropic's terms.": "Os limites de contas .token não podem ser lidos dentro dos termos da Anthropic.",
         "Needs your input": "Precisa de você",
         "Local session files": "Arquivos de sessão locais",

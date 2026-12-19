@@ -10,6 +10,13 @@ struct MultiAITests {
         #expect(AgentProcessScanner.classify(name: "node", args: ["node", "/opt/homebrew/bin/gemini"]) == .gemini)
         #expect(AgentProcessScanner.classify(name: "node", args: ["node", "/x/@google/gemini-cli/dist/index.js"]) == .gemini)
         #expect(AgentProcessScanner.classify(name: "node", args: ["/Users/a/.local/bin/cursor-agent", "--use-system-ca"]) == .cursor)
+        // Cursor's CLI now ships as the Grok CLI; its node helpers must not count as extra agents.
+        #expect(AgentProcessScanner.classify(name: "grok", args: ["grok"]) == .cursor)
+        #expect(AgentProcessScanner.classify(name: "agent-host-2.0.", args: ["grok"]) == .cursor)
+        #expect(AgentProcessScanner.classify(name: "agent-host-2.0.", args: ["/usr/bin/something"]) == nil)
+        // The Cursor IDE's background worker isn't a terminal agent.
+        #expect(AgentProcessScanner.classify(name: "node", args: ["/Users/a/Library/Application Support/Cursor/User/globalStorage/anysphere.cursor-agent-worker/agent-cli/.local/bin/cursor-agent", "worker"]) == nil)
+        #expect(AgentProcessScanner.classify(name: "node", args: ["/Users/a/.grok/runtime/abc/node/bin/node", "--use-system-ca"]) == nil)
         #expect(AgentProcessScanner.classify(name: "claude.exe", args: ["claude"]) == nil)       // has its own session files
         #expect(AgentProcessScanner.classify(name: "node", args: ["node", "server.js"]) == nil)
         #expect(AgentProcessScanner.classify(name: "Safari", args: []) == nil)

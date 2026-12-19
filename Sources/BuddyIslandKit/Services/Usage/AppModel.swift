@@ -210,6 +210,7 @@ public final class AppModel {
         discovered = await discovery.discoverConfigs(extraDirs: settings.extraConfigDirs)
         discoveredTokenFiles = await discovery.discoverTokenFiles()
         await importCodexIfNeeded()
+        await importCursorIfNeeded()
         if autoImport {
             for config in discovered where config.hasCredential { await importDiscovered(config) }
             for file in discoveredTokenFiles { await importTokenFile(file) }
@@ -241,6 +242,15 @@ public final class AppModel {
         guard !accounts.contains(where: { $0.aiTool == .codex }) else { return }
         await add(Account(name: "Codex", kind: .chatgpt, auth: .localFiles, configDir: CodexLocal.home().path,
                           isPrimary: false, tool: .codex))
+    }
+
+    /// Cursor / Grok CLI: added once when installed, so its agents have an account. No limits.
+    private func importCursorIfNeeded() async {
+        guard agentScanner != nil, !settings.autoImportedTools.contains(.cursor), CursorLocal.isInstalled() else { return }
+        settings.autoImportedTools.insert(.cursor)
+        guard !accounts.contains(where: { $0.aiTool == .cursor }) else { return }
+        await add(Account(name: "Cursor", kind: .cursor, auth: .localFiles, configDir: CursorLocal.home().path,
+                          isPrimary: false, tool: .cursor))
     }
 
     public func isImported(_ file: DiscoveredTokenFile) -> Bool {

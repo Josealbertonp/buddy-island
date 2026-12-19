@@ -2,7 +2,7 @@ import Foundation
 
 /// Plan / product family of a Claude account.
 public enum AccountKind: String, Codable, CaseIterable, Sendable {
-    case free, pro, max, team, enterprise, api, chatgpt, unknown
+    case free, pro, max, team, enterprise, api, chatgpt, cursor, unknown
 
     public var displayName: String {
         switch self {
@@ -13,6 +13,7 @@ public enum AccountKind: String, Codable, CaseIterable, Sendable {
         case .enterprise: "Claude Enterprise"
         case .api: "Claude API"
         case .chatgpt: "ChatGPT"
+        case .cursor: "Cursor"
         case .unknown: L("Unknown")
         }
     }

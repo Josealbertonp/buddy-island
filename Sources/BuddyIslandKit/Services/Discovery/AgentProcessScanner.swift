@@ -25,7 +25,12 @@ public actor AgentProcessScanner {
         if n == "codex" || n.hasPrefix("codex-") || joined.contains("@openai/codex") { return .codex }
         if n == "gemini" || joined.contains("@google/gemini-cli") || joined.contains("/gemini-cli/")
             || args.dropFirst().first.map({ $0.hasSuffix("/gemini") }) == true { return .gemini }
-        if n == "cursor-agent" || n.hasPrefix("cursor-agent") { return .cursor }
+        // Cursor's agent CLI; since the Grok merge it ships as `grok` (alias `gork`), and the running
+        // binary is named `agent-host-<version>`, so the command name in argv[0] decides.
+        // The Cursor IDE keeps its own copy running in the background (not a terminal session).
+        if joined.contains("anysphere.cursor-agent-worker") || joined.contains("/cursor.app/contents/") { return nil }
+        let cursorNames: Set<String> = ["cursor-agent", "grok", "gork"]
+        if n.hasPrefix("cursor-agent") || cursorNames.contains(n) || cursorNames.contains(exe) { return .cursor }
         return nil
     }
 
